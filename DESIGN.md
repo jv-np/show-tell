@@ -120,13 +120,17 @@ For example, **How do I change the album cover?** could start by waiting for the
 
 Under **What's new**, a release note might say **You can now choose any print as your album cover.** Its **Show me how** action opens the same guidance available through the contextual menu. The announcement can age out of view while the answer stays available.
 
+## Working implementation
+
+The [usage guide](README.md) covers the public API and three runnable examples. Folio exercises album navigation in Angular, Looproom uses controls mounted on demand in React, and Stillroom edits a live schedule in SolidJS. All three consume the same packages. The original prototype below remains a record of the design exploration.
+
 ## What the prototype demonstrates
 
 Open [example.html](example.html) directly in a browser. Try **What's this?** on the heart, then ask **How do I save a favorite?** and press the lifted heart. Only the second path should change the favorite state. Try **What's new → Show me how** to reach the cover control from a release note.
 
 Use **Style** and **Preview** to compare 13 visual experiments on the same control. Try switching styles while the control is lifted, then explore each through **What's this?**. The experiments explore detachment and presentation most fully. They do not yet implement the complete choreography above or a reusable theme API.
 
-The example demonstrates these interactions on one screen. It generates questions from HTML and uses a direct link from the sample release to a control. Multi-step tutorials and cross-screen navigation remain design work.
+The example demonstrates these interactions on one screen. It generates questions from HTML and uses a direct link from the sample release to a control. For a multi-step walkthrough that crosses screens, try the Angular site.
 
 ## Open questions
 

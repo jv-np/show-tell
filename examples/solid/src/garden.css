@@ -1,0 +1,317 @@
+:root {
+  --ink: #193f33;
+  --line: #21493735;
+  --muted: #596d5b;
+  color: var(--ink);
+  background: #f8f6ed;
+  font:
+    16px system-ui,
+    sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+#garden {
+  max-width: 1120px;
+  margin: auto;
+  padding: 0 6vw 94px;
+}
+
+.masthead,
+.brand,
+.theme,
+.room,
+nav,
+dt,
+.actions,
+.settings,
+dl div,
+#garden button {
+  display: flex;
+  align-items: center;
+}
+
+.masthead {
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  padding: 22px 0;
+}
+
+.brand {
+  gap: 12px;
+  font:
+    600 29px Georgia,
+    serif;
+  letter-spacing: -1.4px;
+}
+
+.theme {
+  gap: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+#garden select {
+  width: min(35vw, 170px);
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: #fffdf5;
+  color: var(--ink);
+  padding: 10px;
+  font:
+    600 14px system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+
+main {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.15fr 1fr;
+  column-gap: 6%;
+  padding: clamp(20px, 5vh, 70px) 3% 0 0;
+}
+
+.portrait {
+  width: 100%;
+  display: block;
+  animation: appear 0.5s ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0.2;
+    transform: translateY(5px);
+  }
+}
+
+nav {
+  justify-content: center;
+  gap: 24px;
+  font-weight: 600;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.room {
+  gap: 7px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-weight: 650;
+  font-size: 12px;
+}
+
+.room svg {
+  width: 17px;
+}
+
+h1 {
+  font:
+    normal clamp(54px, 7vw, 96px)/1.08 Georgia,
+    serif;
+  margin: 15px 0 6px;
+  letter-spacing: -0.055em;
+}
+
+.species {
+  font:
+    italic clamp(20px, 2vw, 26px) Georgia,
+    serif;
+  margin: 0;
+  color: var(--muted);
+}
+
+dl {
+  margin: 32px 0;
+}
+dl div {
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+  padding: 16px 0;
+  gap: 8px;
+}
+
+dt {
+  gap: 12px;
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+
+.due {
+  color: #a53c19;
+}
+.actions {
+  gap: 12px;
+}
+
+#garden button {
+  background: transparent;
+  color: var(--ink);
+  justify-content: center;
+  gap: 9px;
+  font:
+    650 15px system-ui,
+    sans-serif;
+  cursor: pointer;
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 50px;
+  transition:
+    background 0.24s,
+    box-shadow 0.24s;
+}
+
+nav button {
+  width: 48px;
+}
+#garden button:hover {
+  background: #e9ebde;
+}
+#garden :focus-visible {
+  outline: 3px solid #ac472c;
+  outline-offset: 4px;
+}
+#garden .actions button {
+  flex: 1;
+  min-height: 54px;
+}
+
+#garden .actions .primary {
+  background: var(--ink);
+  color: #fffef1;
+  flex: 1.2;
+}
+
+#garden .primary:hover {
+  background: #2a604d;
+}
+
+.settings {
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+#garden .settings select {
+  width: 120px;
+}
+
+@media (max-width: 960px) {
+  #garden {
+    padding-inline: 4vw;
+  }
+  main {
+    column-gap: 2%;
+    padding-right: 0;
+    grid-template-columns: 1fr 1fr;
+  }
+  dl {
+    font-size: 15px;
+  }
+  #garden .actions button {
+    font-size: 14px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 740px) {
+  #garden {
+    max-width: 480px;
+    padding-inline: 5vw;
+  }
+  .masthead {
+    padding: 15px 0;
+  }
+  .brand {
+    font-size: 24px;
+    gap: 7px;
+  }
+  .brand svg {
+    width: 27px;
+  }
+  .theme {
+    font-size: 0;
+    gap: 0;
+  }
+  main {
+    display: flex;
+    flex-direction: column;
+    padding-top: 8px;
+    gap: 18px;
+  }
+  .gallery {
+    width: 100%;
+    position: relative;
+  }
+  .portrait {
+    max-width: min(75vw, 310px);
+    margin: auto;
+  }
+  nav {
+    position: absolute;
+    top: 46%;
+    inset-inline: 0;
+    justify-content: space-between;
+  }
+  nav span {
+    display: none;
+  }
+  #garden nav button {
+    width: 40px;
+    min-height: 40px;
+    background: #fffdf5;
+  }
+  section {
+    width: 100%;
+  }
+  h1 {
+    font-size: 51px;
+    margin: 4px 0 0;
+  }
+  .room {
+    font-size: 11px;
+  }
+  .species {
+    font-size: 18px;
+  }
+  dl {
+    margin: 15px 0 22px;
+  }
+  dl div {
+    padding: 12px 0;
+  }
+  dt {
+    gap: 6px;
+  }
+  .actions {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 375px) {
+  #garden .actions button {
+    font-size: 13px;
+    min-height: 48px;
+  }
+  .actions svg {
+    display: none;
+  }
+  dl {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait,
+  #garden button {
+    animation: none;
+    transition: none;
+  }
+}

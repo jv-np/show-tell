@@ -1,0 +1,20 @@
+{
+  "name": "demo-react",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite --port 5173"
+  },
+  "dependencies": {
+    "show-tell": "0.1.0",
+    "@show-tell/themes": "0.1.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5.2.0"
+  }
+}

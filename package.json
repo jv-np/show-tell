@@ -1,0 +1,27 @@
+{
+  "name": "show-tell-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "examples/angular",
+    "examples/react",
+    "examples/solid"
+  ],
+  "scripts": {
+    "build:packages": "tsc -b packages/core packages/default packages/show-tell packages/themes",
+    "build": "npm run build:packages && npm run build -w examples/angular -w examples/react -w examples/solid",
+    "angular": "npm run dev -w examples/angular",
+    "react": "npm run dev -w examples/react",
+    "solid": "npm run dev -w examples/solid",
+    "test": "npm run build && playwright test",
+    "preview": "node examples/serve.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "prettier": "^3.10.3",
+    "sirv": "^3.0.2",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  }
+}

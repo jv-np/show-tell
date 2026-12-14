@@ -1,0 +1,96 @@
+<header>
+  <div class="brand"><span></span>Folio</div>
+  <label
+    >Theme
+    <select #picker aria-label="Theme" (change)="switchTheme(picker)">
+      @for (name of themes; track name) {
+        <option>{{ name }}</option>
+      }
+    </select></label
+  >
+</header>
+<main>
+  @if (library()) {
+    <p class="eyebrow">Print archive</p>
+    <h1>Albums</h1>
+    <div class="albums">
+      @for (collection of albums; track collection.name; let i = $index) {
+        <button
+          (click)="open(i)"
+          [attr.data-show-tell]="i === album() ? 'album' : 'other'"
+          [attr.data-explain]="'Open ' + collection.name + ' and browse its prints.'"
+          [attr.data-question]="'How do I open ' + collection.name + '?'"
+        >
+          <folio-print [index]="covers()[i]" />
+          <strong>{{ collection.name }}</strong><span>3 prints</span>
+        </button>
+      }
+    </div>
+  } @else {
+    <button
+      class="back"
+      data-show-tell="library"
+      data-explain="Return to your albums. Your current print stays selected."
+      data-question="Where are my other albums?"
+      (click)="library.set(true)"
+    >
+      <svg viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7" /></svg> Albums
+    </button>
+    <article>
+      <figure><folio-print [index]="selected()" /></figure>
+      <section>
+        <p class="eyebrow">{{ albums[album()].name }} · 0{{ (selected() % 3) + 1 }}</p>
+        <h1>{{ prints[selected()].name }}</h1>
+        <div class="actions">
+          <button
+            data-show-tell="cover"
+            data-explain="Set the album thumbnail without changing the order."
+            (click)="setCover()"
+          >
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="16" rx="3" />
+              <circle cx="9" cy="10" r="2" />
+              <path d="m4 18 5-4 3 2 5-6 4 5" />
+            </svg>
+            {{ covers()[album()] === selected() ? 'Album cover' : 'Set as cover' }}
+          </button>
+          <button
+            class="heart"
+            aria-label="Favorite"
+            data-show-tell="favorite"
+            data-explain="Press the heart to save this print. Press it again to remove it from favorites."
+            [attr.data-question]="
+              favorites().includes(selected()) ? 'How do I remove a favorite?' : 'How do I save a favorite?'
+            "
+            [attr.aria-pressed]="favorites().includes(selected())"
+            (click)="toggle()"
+          >
+            <svg viewBox="0 0 24 24"><path d="M12 21 3 12C-3 4 7 0 12 7c5-7 15-3 9 5Z" /></svg>
+          </button>
+        </div>
+        <div class="strip" data-show-tell="prints" aria-label="Print selection">
+          @for (id of albums[album()].pieces; track id) {
+            <button
+              [attr.aria-label]="prints[id].name"
+              [attr.aria-pressed]="selected() === id"
+              (click)="selected.set(id)"
+            >
+              <folio-print [index]="id" />
+              @if (favorites().includes(id)) {
+                <span>♥</span>
+              }
+            </button>
+          }
+        </div>
+        <div
+          class="cover"
+          data-show-tell="thumbnail"
+          data-explain="This is how the album appears in your archive."
+          aria-label="Album thumbnail"
+        >
+          <folio-print [index]="covers()[album()]" /> Album cover
+        </div>
+      </section>
+    </article>
+  }
+</main>
