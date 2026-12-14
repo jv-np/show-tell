@@ -26,16 +26,39 @@ Choose the question from the help menu. Show-Tell brings the same heart into foc
 
 The questions change with the work at hand. An album editor might offer **How do I change the album cover?** Back in the library, **How do I create an album?** makes more sense.
 
-## What the interaction should feel like
+## Behavioral themes
 
-The lift is Show-Tell's signature gesture. It should feel like someone picked up a piece of the interface to show it to you. The movement should also teach you where to find it again.
+The lift is Show-Tell's signature gesture. It should feel like someone picked up a piece of the interface to show it to you. You should also come away knowing where to find it again.
 
-1. **Discover.** In inquiry mode, explainable controls pulse in sequence so people can see what they can ask about before choosing anything.
-2. **Preview.** On hover, the control rises a little, tilts toward the pointer and catches the light. A small sparkle hints at the full lift. Keyboard focus gets a similarly distinct preview. Touch users can pick a highlighted control directly.
-3. **Lift.** The surrounding page recedes and softens. The control springs toward the viewer in 3D, briefly overshoots, then settles beside its explanation. A glowing outline and a beam of light connect it to the spot it came from.
-4. **Return.** Dismissing the explanation sends the control back to its place. Escape offers a quick way out of inquiry or guidance.
+A **behavioral theme** choreographs the whole encounter, from the first hint that a control can be explored to the moment it settles back into place. A theme can give the control a sense of weight, choose how its surface catches the light, react to input and use optional sound.
 
-Keep the target, its origin and the explanation clear with reduced motion enabled. The timing, colors and lighting in the [interactive example](example.html) illustrate the effect. Applications should be able to adapt the presentation.
+The real control is part of the scene. Imagine a claw machine picking up a heart icon, then picking up a wide **Set as cover** button. The jaws should open farther for the wider button, touch its edges before lifting and let go only once it lands.
+
+### One interaction, two interpretations
+
+| Phase | Original | Claw machine |
+| --- | --- | --- |
+| Discovery | Explainable controls pulse in sequence. | Arcade lights chase around the available controls. |
+| Preview | The control tilts toward the pointer and catches the light. | The claw lines up over the control and opens to fit it. |
+| Detachment | The page recedes as the control springs forward in 3D. | The jaws close around the edges and the cable pulls taut. |
+| Presentation | A beam connects the floating control to its original position. | The prize swings briefly, then steadies beside its explanation. |
+| Interaction | The surface responds to the pointer while the label stays readable. | The grip shifts slightly as the user presses the button during a walkthrough. |
+| Return | The control settles back into its outline. | The claw lowers the prize into its slot, releases it and retracts. |
+
+These are design targets. A useful way to judge a theme is to watch someone discover, use and dismiss help on several different controls. A convincing lift can still feel unfinished if the effect vanishes abruptly on dismissal.
+
+### What stays the same
+
+Show-Tell owns the questions, explanations, target selection and tutorial progression. The host application owns the control's action. Switching themes should require no changes to the application's markup or tutorial definitions.
+
+- **Inquiry stays safe.** A theme may react to a selection, but asking about a control must never activate it. During a walkthrough, the real control remains usable.
+- **Guidance stays legible.** Keep the explanation, the control and its original location easy to identify. Decorations must leave the target and dismissal controls accessible.
+- **Input stays flexible.** Give keyboard focus a clear preview. Touch users can select a control directly. Preserve the same information with reduced motion or sound off.
+- **Dismissal stays immediate.** Escape or close should give control back to the user even halfway through a lift. Any remaining effects should clear without blocking the application.
+
+### Authoring a theme
+
+Aim for a small set of polished built-in themes and a way for anyone to create and share their own. A community author should be able to build something as elaborate as a giant frog presenting a button on its tongue without modifying Show-Tell itself. The theme API is still open.
 
 ## Author once, use in several places
 
@@ -75,10 +98,14 @@ Under **What's new**, a release note might say **You can now choose any print as
 
 Open [example.html](example.html) directly in a browser. Try **What's this?** on the heart, then ask **How do I save a favorite?** and press the lifted heart. Only the second path should change the favorite state. Try **What's new → Show me how** to reach the cover control from a release note.
 
+Use **Style** and **Preview** to compare 13 visual experiments on the same control. Try switching styles while the control is lifted, then explore each through **What's this?**. The experiments explore detachment and presentation most fully. They do not yet implement the complete choreography above or a reusable theme API.
+
 The example demonstrates these interactions on one screen. It generates questions from HTML and uses a direct link from the sample release to a control. Multi-step tutorials and cross-screen navigation remain design work.
 
 ## Open questions
 
+- What does a theme need to know about the target's size, position and state to adapt its choreography as the interface changes?
+- How should a theme handle an interrupted step if the application removes the target before it can return?
 - How should an application decide which questions are relevant when people on the same screen have different permissions or selections?
 - If every print has a favorite button, how does a tutorial identify the right one?
 - How should guidance respond when someone takes a different path or the next control hasn't appeared yet?
