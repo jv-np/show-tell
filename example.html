@@ -31,7 +31,7 @@ footer button{border:1px solid var(--border,#dedce4)}
 [aria-pressed=true] svg{fill:currentColor}
 #help{background:var(--violet);color:white;font:bold 27px system-ui;border-radius:50%;width:52px;height:52px;border:0;box-shadow:0 5px 18px #5336e94a}
 #help:hover{scale:1.09}
-aside{position:absolute;z-index:6;right:2px;bottom:82px;width:min(328px,100%);padding:16px;background:var(--paper);color:var(--popover-foreground,#212129);box-shadow:0 14px 45px #14103635,0 2px 6px #17113014;border-radius:22px;border:1px solid #8982a025}
+aside{position:absolute;z-index:6;right:2px;bottom:82px;width:min(328px,98%);padding:16px;background:var(--paper);color:var(--popover-foreground,#212129);box-shadow:0 14px 45px #14103635,0 2px 6px #17113014;border-radius:22px;border:1px solid #8982a025}
 h2{margin:0;font-size:19px;letter-spacing:-.5px}
 aside button{font-size:14px;text-align:left;padding:11px 8px}
 aside button:not(.close){width:100%;justify-content:start}
@@ -133,11 +133,11 @@ nav button{width:18%;aspect-ratio:1.1}
 #cover span{display:none}
 #caption{left:14px;bottom:12px}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 #studio{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;padding:8px 0;border-bottom:1px solid var(--border,#dedce4)}
 #studio select,#studio button{font:inherit;color:inherit;background:var(--card,#fff);padding:8px;border:1px solid var(--border,#dedce4);border-radius:9px}
 #studio button:hover{border-color:#926aff}
-#studio select{max-width:55%}
+#studio select{max-width:min(48%,268px)}
 main[data-style]{
   #beam,.lift:after,#tip:after{display:none}
   #socket{border:2px dashed var(--accent);background:transparent;box-shadow:none}
@@ -191,6 +191,59 @@ main[data-style=sonar]{
 }
 @keyframes sweep{to{rotate:360deg}}
 @keyframes lock{0%{transform:scaleY(.08)}35%{transform:translate(var(--dx),0) scaleY(.08)}60%{transform:translate(var(--dx),-112px) scale(1.7,.08)}75%{transform:var(--pose);opacity:.2}to{transform:var(--pose);opacity:1}}
+main[data-style=frog]{
+  --accent:#b6f954;--type:#132e2a;--sheet:#f6ffdf;--depth:0 5px #132e2a;--arrival:boing;--corner:32px;
+  #veil{background:radial-gradient(ellipse 105px 30px at 82% 93%,#409e71 98%,transparent),radial-gradient(ellipse 250px 80px at var(--center) 102%,#357659 98%,transparent),#073d39da}
+  #veil:before{
+    content:'';width:274px;height:146px;bottom:49px;border-radius:55% 55% 25% 25%;
+    background:radial-gradient(ellipse 88px 9px at 50% 41%,#112c29 98%,transparent),
+      radial-gradient(ellipse 17px 9px at 12% 34%,#ff9c77 98%,transparent),
+      radial-gradient(ellipse 17px 9px at 88% 34%,#ff9c77 98%,transparent),
+      radial-gradient(ellipse 112px 73px at 50% 100%,#e2f7a2 98%,transparent),#80d747;
+    box-shadow:0 0 0 4px #143734;animation:surface .45s backwards
+  }
+  #veil:after{content:'';width:40px;height:90px;bottom:107px;background:#ff7687;border-radius:10px 10px 50% 50%;box-shadow:inset -6px 0 #d94b70;transform-origin:bottom;animation:tongue .9s both}
+  #eyes{display:flex;position:absolute;left:var(--center);translate:-50%;bottom:103px;gap:153px;animation:surface .45s backwards}
+  #eyes i{width:43px;height:43px;border-radius:50%;background:radial-gradient(circle at 54% 31%,white 0 4px,transparent 5px),radial-gradient(circle at 50% 43%,#142e29 0 11px,#fffce2 12px);box-shadow:0 0 0 8px #80d747,0 0 0 11px #143734;animation:blink 4s infinite}
+  .lift{--pose:translate(var(--dx),-135px) scale(1.33);--face:#ffebae}
+  #socket{border-color:#132e2a;opacity:.5}
+  &.picking [data-explain]:is(:hover,:focus-visible,:active){border-radius:40px;transform:scale(1.06,.9) translateY(-6px)}
+}
+#eyes{display:none}
+@keyframes blink{0%,88%,96%,100%{transform:scaleY(1)}92%{transform:scaleY(.08)}}
+@keyframes surface{from{transform:translateY(165px)}}
+@keyframes tongue{0%,30%{transform:scaleY(0)}65%{transform:scaleY(1.48)}to{transform:scaleY(1.04)}}
+@keyframes boing{0%{transform:none}32%{transform:translate(var(--dx),0) scale(1.25,.72)}63%{transform:translate(var(--dx),-149px) scale(1.21,1.54)}80%{transform:translate(var(--dx),-127px) scale(1.46,1.16)}to{transform:var(--pose)}}
+main[data-style=box]{
+  --accent:white;--type:white;--sheet:black;--depth:4px 4px black,5px 5px white;--corner:0;--arrival:unfold;
+  #veil{background:#030303f5;backdrop-filter:grayscale(1)}
+  #veil:before,#veil:after{content:'';width:269px;height:148px;border-radius:50%;border:5px dotted white;rotate:-19deg;animation:orbit 7s linear infinite}
+  #veil:after{width:224px;height:178px;rotate:23deg;border:2px dotted white;animation-direction:reverse}
+  #socket{border:1px solid white;border-radius:0}
+  aside{border-width:1px}
+  h2{font:normal 26px/1 Georgia;letter-spacing:-1.2px}
+  .lift{--pose:translate(var(--dx),-112px) perspective(450px) rotateY(-25deg) rotateX(18deg) scale(1.48);box-shadow:-2px 2px black,-3px 3px white,-6px 6px black,-7px 7px white,-10px 10px black,-11px 11px white}
+  &.picking [data-explain]:is(:hover,:focus-visible,:active){filter:invert(1);transform:skewY(-7deg) translateY(-6px)}
+}
+@keyframes orbit{to{transform:rotateY(360deg)}}
+@keyframes unfold{0%{transform:scale(0)}40%{transform:translate(var(--dx),-112px) perspective(450px) rotateY(-270deg) scale(.5)}to{transform:var(--pose)}}
+main[data-style=sky]{
+  --accent:#ffdc67;--type:#183e78;--sheet:#fff;--depth:0 6px 0 #b8dff8,0 12px 21px #00478538;--corner:27px;--arrival:soar;
+  aside{border:0}
+  h2{font:italic 700 22px Georgia}
+  #veil{background:radial-gradient(circle at 78% 22%,#fffdd1 0 46px,#fff6bd60 47px 62px,transparent 63px),linear-gradient(#498ee6f5,#a9e6fff2)}
+  #veil:before,#veil:after{
+    content:'';width:135px;height:69px;border-radius:100px;background:#fff;
+    box-shadow:43px -33px 0 7px white,85px -2px white,-37px 10px 0 -9px white,385px -67px white,452px -43px 0 15px white,-241px -93px white,-290px -74px 0 15px white;
+    animation:breeze 10s ease-in-out infinite alternate
+  }
+  #veil:after{bottom:45%;left:56%;opacity:.48;scale:1.5;animation-direction:alternate-reverse;animation-duration:17s}
+  #socket{border:2px dashed #23518a}
+  .lift{--face:#ffdc67;--angle:-4deg;box-shadow:0 5px #de8b31,0 12px 18px #145ba955;border:0}
+  &.picking [data-explain]:is(:hover,:focus-visible,:active){transform:translateY(-11px) rotate(5deg);border-radius:20px}
+}
+@keyframes breeze{from{transform:translateX(-56px)}to{transform:translateX(54px)}}
+@keyframes soar{0%{transform:none}35%{transform:translate(18px,-83px) rotate(-22deg)}70%{transform:translate(var(--dx),-131px) rotate(9deg) scale(1.4)}to{transform:var(--pose)}}
 </style>
 <div id="studio">
 <label for="style">Style</label>
@@ -200,6 +253,11 @@ main[data-style=sonar]{
     <option value="impact">Impact</option>
     <option value="notes">Field notes</option>
     <option value="sonar">Sonar</option>
+  </optgroup>
+  <optgroup label="Lakeh">
+    <option value="frog">a giant green frog</option>
+    <option value="box">The Black Box</option>
+    <option value="sky">A machine that makes the clouds move.</option>
   </optgroup>
 </select>
 <button id="replay">↻ Preview</button>
@@ -223,6 +281,7 @@ main[data-style=sonar]{
     <path fill="url(#light)"/>
   </svg>
   <div id="socket"></div>
+  <div id="eyes"><i></i><i></i></div>
 </div>
 <aside hidden id="menu" aria-label="Help">
 <div class="row"><h2>How can I help?</h2><button class="close push" aria-label="Close help">✕</button></div>
@@ -450,7 +509,10 @@ $('#style').onchange=event=>{
   const style=event.target.value
   if(style) main.dataset.style=style
   else delete main.dataset.style
-  if(target)preview()
+  if(target){
+    preview()
+    event.target.focus()
+  }
 }
 $('#replay').onclick=preview
 window.addEventListener('resize',position)
