@@ -6,7 +6,7 @@ The unit of a tutorial is a question. **Stop as soon as the question is answered
 
 ## Two ways to ask for help
 
-A friendly, round **?** button opens a menu that starts closed. It offers **What's this?**, a short list of questions relevant to the current screen, and **What's new**.
+In the default theme, a friendly, round **?** button opens a menu that starts closed. It offers **What's this?**, a short list of questions relevant to the current screen, and **What's new**.
 
 Imagine someone browsing a collection of prints. They recognize a heart icon but wonder what clicking it will do. Someone else wants to save a favorite and has no idea where to start. The same control can help them both.
 
@@ -56,9 +56,35 @@ Show-Tell owns the questions, explanations, target selection and tutorial progre
 - **Input stays flexible.** Give keyboard focus a clear preview. Touch users can select a control directly. Preserve the same information with reduced motion or sound off.
 - **Dismissal stays immediate.** Escape or close should give control back to the user even halfway through a lift. Any remaining effects should clear without blocking the application.
 
-### Authoring a theme
+## A headless core and a public theme API
 
-Aim for a small set of polished built-in themes and a way for anyone to create and share their own. A community author should be able to build something as elaborate as a giant frog presenting a button on its tongue without modifying Show-Tell itself. The theme API is still open.
+**Themes can render every part of Show-Tell.** The default theme supplies a complete experience out of the box. Its round help button, menu, inquiry cursor, highlights, explanation panels, tutorial controls and changelog are all replaceable.
+
+Imagine a little guide who lives in the corner of the application. Clicking the guide brings up questions as dialogue choices. Pick one and the guide walks over to the relevant control, points at it and explains it in a speech bubble. The same guide can bring news of a release and offer to demonstrate it. The application still uses the same HTML attributes and tutorial definitions.
+
+### Who owns what
+
+| Owner | Responsibilities |
+| --- | --- |
+| Host application | Supplies content and context, owns its controls and performs their actions. |
+| Headless core | Discovers targets, tracks the current interaction, exposes relevant content and available actions, enforces inquiry safety, advances tutorials and coordinates cancellation and cleanup. |
+| Theme | Renders the interface, connects user input to core actions and choreographs the interaction. It preserves accessible names, keyboard operation and focus behavior across its chosen presentation. |
+
+For example, the core makes the current questions available and accepts a selection. A theme can render those questions as a menu or dialogue choices. Either way, the core resolves the selected question to the same tutorial. The theme can follow the target as it moves and react when the step ends or is cancelled.
+
+### Build the defaults through the public API
+
+**Every built-in theme uses the same public API as a community theme, starting with the first one we build.** A built-in theme should be extractable into an independent package without changing the core or importing private internals.
+
+Use the built-ins to test that boundary. If the claw needs to know how wide to open, expose the target's bounds through the public API. The theme decides how to move the jaws. If a step ends halfway through the grab, the core signals cancellation and the theme releases its scenery. A good check is to run that interaction with the theme installed as an external package.
+
+### Choose how much to customize
+
+- **Adjust the defaults.** Change colors, typography or motion intensity.
+- **Compose a theme.** Replace one surface or gesture, such as the lift, and reuse the rest of the default experience.
+- **Render everything.** Supply a complete interface and keep theme-specific state across phases. A character can follow the user from the help menu into a walkthrough.
+
+Themes can bring their own rendering tools, including SVG, Canvas or WebGL. Applications should only pay the dependency cost of the themes they use. The exact API names and composition mechanism remain open.
 
 ## Author once, use in several places
 
