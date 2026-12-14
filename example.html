@@ -287,6 +287,50 @@ main[data-style=mix]{
 }
 @keyframes slide{from{transform:translateX(-330px) rotate(-19deg)}70%{transform:translateX(9px) rotate(3deg)}}
 @keyframes insert{from{transform:none}55%{transform:translate(var(--dx),-150px) perspective(350px) rotateX(85deg)}to{transform:var(--pose)}}
+#kitten,#boat{display:none;position:absolute;left:var(--center);margin-left:-150px;width:300px;height:240px;bottom:0;stroke:none}
+main[data-style=cat]{
+  --accent:#ffde49;--type:#392136;--sheet:#fff5ed;--depth:0 5px #5c344f;--corner:24px;--arrival:cuddle;
+  #veil{background:radial-gradient(#fff5ed80 2px,transparent 3px) 0 0/22px 22px,linear-gradient(#80456beb,#f3a195f5)}
+  #kitten{display:block;animation:surface .55s backwards}
+  #kitten .eyes{transform-origin:150px 66px;animation:blink 3s infinite}
+  #kitten ellipse:first-child{translate:calc(84px - var(--width)*.64) 0}
+  #kitten ellipse:last-child{translate:calc(var(--width)*.64 - 84px) 0}
+  #kitten .heart{transform-origin:150px 198px;animation:beat 1.5s infinite}
+  .lift{--pose:translate(var(--dx),-66px) scale(1.28);--face:#ffde49}
+  #socket{opacity:0}
+  &.picking [data-explain]:is(:hover,:focus-visible,:active){transform:rotate(6deg) scale(1.08)}
+  &.picking [data-explain]:after{content:'♥'}
+}
+@keyframes beat{0%,34%,100%{scale:1}10%,24%{scale:1.2}}
+@keyframes cuddle{0%{transform:none}58%{transform:translate(var(--dx),-78px) rotate(-8deg) scale(1.25)}to{transform:var(--pose)}}
+main[data-style=boat]{
+  --accent:#ff674a;--type:#102f4b;--sheet:#fffce2;--depth:0 4px #102f4b;--corner:0;--arrival:board;
+  h2{font:bold 21px Georgia}
+  #veil{background:linear-gradient(#6fc4d9ed 0% 74%,#136898 74% 100%)}
+  #veil:before,#veil:after{content:'';bottom:45px;width:250%;height:64px;background:radial-gradient(ellipse 30px 8px at 50% 0,transparent 80%,#82e2ef 85% 95%,transparent 100%) 0 0/65px 22px;animation:current 4s linear infinite}
+  #veil:after{bottom:18px;opacity:.8;animation-direction:reverse}
+  #boat{display:block;animation:launch .85s both,bob 3s .85s ease-in-out infinite}
+  .lift{--pose:translate(var(--dx),-64px) scale(1.17);animation:board .85s both;box-shadow:none;border:0}
+  #socket{opacity:.3}
+  &.picking [data-explain]:is(:hover,:focus-visible,:active){transform:rotate(-7deg);box-shadow:0 4px #fff,0 8px #137994}
+}
+@keyframes current{to{background-position:65px 0}}
+@keyframes bob{50%{translate:0 -6px}}
+@keyframes launch{from{transform:translateX(450px)}75%{transform:translateX(-10px)}}
+@keyframes board{from{transform:none}50%{transform:translate(var(--dx),-115px) rotate(-11deg)}to{transform:var(--pose)}}
+main[data-style=hole]{
+  --accent:#ffae73;--type:#ffe1c0;--sheet:#1b1025;--corner:26px;--depth:0 0 18px #ff814355;--arrival:fall;
+  aside{border:1px solid #ff9567}
+  h2{font-weight:400;letter-spacing:1px}
+  #veil{background:radial-gradient(circle,#fff9 .8px,transparent 1.3px) 0 0/47px 53px,radial-gradient(circle,#ffc5aa 1px,transparent 1.2px) 0 0/89px 67px,radial-gradient(ellipse at var(--center) calc(100% - 152px),#76235a,#120c28 42%,#050611)}
+  #veil:before{content:'';width:171px;height:171px;border-radius:50%;background:#03010a;box-shadow:0 0 0 2px #fff4c9,0 0 8px 5px #ffb053,0 0 20px 11px #eb4826,0 0 38px 21px #fa3b824d;animation:collapse 1s backwards}
+  #veil:after{content:'';width:430px;height:430px;border-radius:50%;background:repeating-conic-gradient(#fff6ce,#ff7f2f 24deg,#b52a54 87deg,#fff6ce 120deg);mask:radial-gradient(transparent 42%,black 44% 48%,transparent 50%,black 51% 52%,transparent 54%,black 55% 59%,transparent 69%);transform:rotate(-15deg) scaleY(.22);animation:disk 3s linear infinite}
+  .lift{--face:#080411;--pose:translate(var(--dx),-112px) scale(1.22);border:1px solid #ff9966}
+  &.picking [data-explain]:is(:hover,:focus-visible,:active){color:#fff;background:#060510;border-radius:50%;box-shadow:0 0 11px 5px #ff763c;transform:scale(.9)}
+}
+@keyframes collapse{from{scale:.01}65%{scale:1.12}}
+@keyframes disk{from{transform:rotate(-15deg) scaleY(.22) rotate(0deg)}to{transform:rotate(-15deg) scaleY(.22) rotate(360deg)}}
+@keyframes fall{from{transform:none}53%{transform:translate(var(--dx),-112px) rotate(165deg) scale(.01)}to{transform:var(--pose)}}
 </style>
 <div id="studio">
 <label for="style">Style</label>
@@ -306,6 +350,11 @@ main[data-style=mix]{
     <option value="crane">Claw machine</option>
     <option value="glass">Rose window</option>
     <option value="mix">Mixtape</option>
+  </optgroup>
+  <optgroup label="Lakeh II">
+    <option value="cat">The Cat with the Yellow Heart</option>
+    <option value="boat">A tiny boat rides a river.</option>
+    <option value="hole">The Black Hole</option>
   </optgroup>
 </select>
 <button id="replay">↻ Preview</button>
@@ -362,6 +411,27 @@ main[data-style=mix]{
     <use href="#petal" transform="rotate(337.5)"/>
   </svg>
   <div id="tape"><i></i><i></i></div>
+  <svg id="kitten" viewBox="0 0 300 240">
+    <path fill="#392136" d="M44 240Q39 155 81 105Q51 82 73 10Q76 0 116 33Q150 25 184 33Q228 0 228 12Q249 80 219 105Q261 155 256 240Z"/>
+    <path fill="#f69f9d" d="M83 23 103 39 82 49ZM217 23 197 39 218 49Z"/>
+    <g class="eyes" fill="#ffda53"><circle cx="112" cy="66" r="15"/><circle cx="188" cy="66" r="15"/>
+      <g fill="#241528"><circle cx="114" cy="68" r="10"/><circle cx="186" cy="68" r="10"/></g>
+      <g fill="white"><circle cx="117" cy="64" r="4"/><circle cx="189" cy="64" r="4"/></g>
+    </g>
+    <path fill="#ffb6bb" d="M143 79q7-5 14 0l-7 7Z"/>
+    <path stroke="#fff5ed" stroke-width="3" d="M150 86q-8 13-16 4m16-4q8 13 16 4M94 90 47 83m47 13-44 9m156-15 47-7m-47 13 44 9"/>
+    <g fill="#fff5ed"><ellipse cx="61" cy="134" rx="25" ry="30"/><ellipse cx="239" cy="134" rx="25" ry="30"/></g>
+    <path class="heart" fill="#ffde49" d="M150 221 123 195C107 173 138 160 150 181C162 160 193 173 177 195Z"/>
+  </svg>
+  <svg id="boat" viewBox="0 0 300 240">
+    <circle fill="#ffde86" cx="224" cy="52" r="29"/>
+    <path stroke="#112e50" stroke-width="4" d="M144 8v147"/>
+    <path fill="#ff5740" d="M146 8h45l-15 9 15 9h-45Z"/>
+    <path fill="#fffce2" d="M139 16 41 141h98ZM149 34v107h109Q184 98 149 34"/>
+    <path fill="#fa5848" d="M15 146h270l-47 42H60Z"/>
+    <path fill="#102f4b" d="M33 163h234l-29 25H60Z"/>
+    <path stroke="#9ae5f7" stroke-width="4" d="M22 188h252m-204 10h114m26 0h28"/>
+  </svg>
   <div id="eyes"><i></i><i></i></div>
 </div>
 <aside hidden id="menu" aria-label="Help">
