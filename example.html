@@ -134,7 +134,76 @@ nav button{width:18%;aspect-ratio:1.1}
 #caption{left:14px;bottom:12px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#studio{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;padding:8px 0;border-bottom:1px solid var(--border,#dedce4)}
+#studio select,#studio button{font:inherit;color:inherit;background:var(--card,#fff);padding:8px;border:1px solid var(--border,#dedce4);border-radius:9px}
+#studio button:hover{border-color:#926aff}
+#studio select{max-width:55%}
+main[data-style]{
+  #beam,.lift:after,#tip:after{display:none}
+  #socket{border:2px dashed var(--accent);background:transparent;box-shadow:none}
+  #socket:after{border-color:var(--accent)}
+  aside{background:var(--sheet);color:var(--type);border:2px solid var(--type);border-radius:var(--corner,5px);box-shadow:var(--depth)}
+  #help,#inspect,#show{background:var(--accent);color:var(--contrast,#141320);box-shadow:var(--depth)}
+  #news:after{background:var(--accent)}
+  #help{border:2px solid var(--type)}
+  #questions button:hover,#inspect:hover,#show:hover{box-shadow:inset 0 0 0 2px currentColor}
+  .lift{background:var(--face,var(--sheet))!important;color:var(--type);border:2px solid currentColor;border-radius:var(--corner,5px);box-shadow:var(--depth);animation:var(--arrival) .85s both;--pose:translate(var(--dx),-112px) rotate(var(--angle,0deg)) scale(1.52)}
+  .lift:focus-visible{outline-color:var(--accent)}
+  .lift svg,.lift span{transform:none}
+  &.picking [data-explain]{outline-color:var(--accent);box-shadow:0 0 0 2px var(--type)}
+  &.picking [data-explain]:before{border-color:var(--accent)}
+  &.picking [data-explain]:is(:hover,:focus-visible,:active){background:var(--accent);color:var(--contrast,#141320);box-shadow:var(--depth);transform:translateY(-7px) rotate(var(--angle,0deg)) scale(1.06)}
+  &.picking [data-explain]:after{color:var(--accent);text-shadow:1px 2px var(--type)}
+}
+#veil:before,#veil:after{position:absolute;left:var(--center);bottom:152px;translate:-50% 50%;pointer-events:none}
+main[data-style=impact]{
+  --accent:#ffe531;--sheet:#fffdf3;--type:#141322;--depth:5px 5px #141322;--arrival:smack;--angle:-8deg;
+  h2{font:bold italic 23px/1 Impact,system-ui;text-transform:uppercase;letter-spacing:-1px}
+  #veil{background:radial-gradient(#12062c80 1.5px,transparent 2px) 0 0/7px 7px,#272146b3;backdrop-filter:grayscale(1)}
+  #veil:before,#veil:after{content:'';width:320px;height:204px;background:#ff414c;clip-path:polygon(0 48%,24% 39%,6% 10%,36% 27%,28% 0,51% 23%,63% 4%,64% 27%,94% 6%,76% 39%,100% 35%,79% 56%,96% 78%,65% 69%,73% 100%,51% 76%,36% 98%,33% 70%,1% 94%,22% 61%);animation:pow .5s backwards}
+  #veil:after{background:var(--accent);scale:.84;rotate:5deg}
+  .lift{font-weight:900}
+}
+@keyframes pow{from{scale:0;rotate:-28deg}70%{scale:1.1}}
+@keyframes smack{0%{transform:scale(.75)}33%{transform:translate(var(--dx),-116px) rotate(-14deg) scale(1.95,1.85)}50%{transform:translate(var(--dx),-108px) scale(1.36,1.23)}75%{transform:translate(var(--dx),-115px) rotate(-10deg) scale(1.6)}to{transform:var(--pose)}}
+main[data-style=notes]{
+  --accent:#ffca66;--sheet:#fff9de;--type:#303552;--depth:1px 5px 9px #31200c44;--arrival:peel;--angle:6deg;
+  aside{font-family:Georgia,serif;background:repeating-linear-gradient(transparent 0 23px,#556fa91c 23px 24px),var(--sheet);border:0;rotate:-1deg}
+  aside:before,.lift:before{content:'';position:absolute;left:32%;top:-10px;width:36%;height:20px;rotate:4deg;background:repeating-linear-gradient(45deg,#de825985 0 4px,#f8ae8277 4px 8px)}
+  h2{font:italic bold 22px Georgia}
+  #veil{background:#301e129c;backdrop-filter:sepia(.75) blur(2px)}
+  #veil:before{content:'';width:calc(var(--width) * 1.55 + 52px);height:94px;border:4px solid #ffc860;border-radius:50%;rotate:-6deg;box-shadow:3px -3px 0 #ffc860;animation:circleIn .45s .35s backwards}
+  #socket{rotate:-3deg}
+  .lift{border:0;font:italic bold 15px Georgia}
+}
+@keyframes circleIn{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes peel{0%{transform:none}35%{transform:translateY(-42px) perspective(340px) rotateX(-69deg) rotate(-18deg)}75%{transform:translate(var(--dx),-124px) rotate(11deg) scale(1.52)}to{transform:var(--pose)}}
+main[data-style=sonar]{
+  --accent:#60ffb3;--type:#aaffd2;--sheet:#06271f;--depth:0 0 18px #38f89e60;--arrival:lock;--corner:0;
+  aside,.lift,#help{font-family:monospace}
+  aside{border-width:1px;background:repeating-linear-gradient(#70ffc709 0 1px,transparent 1px 4px),var(--sheet)}
+  h2{text-transform:uppercase;font-size:17px;letter-spacing:1px}
+  #veil{background:linear-gradient(#3ba48130 1px,transparent 1px) 0 0/26px 26px,linear-gradient(90deg,#3ba48130 1px,transparent 1px) 0 0/26px 26px,#001910ed}
+  #veil:before,#veil:after{content:'';width:258px;height:258px;border-radius:50%;background:repeating-radial-gradient(transparent 0 30px,#60ffb379 31px 32px)}
+  #veil:after{background:conic-gradient(transparent 68%,#60ffb391,transparent 100%);animation:sweep 3s linear infinite}
+  #socket{border-radius:0}
+  .lift:before{content:'';position:absolute;inset:-8px;background:linear-gradient(currentColor,currentColor) 0 0/9px 2px,linear-gradient(currentColor,currentColor) 100% 100%/9px 2px;background-repeat:no-repeat}
+}
+@keyframes sweep{to{rotate:360deg}}
+@keyframes lock{0%{transform:scaleY(.08)}35%{transform:translate(var(--dx),0) scaleY(.08)}60%{transform:translate(var(--dx),-112px) scale(1.7,.08)}75%{transform:var(--pose);opacity:.2}to{transform:var(--pose);opacity:1}}
 </style>
+<div id="studio">
+<label for="style">Style</label>
+<select id="style">
+  <option value="">Original</option>
+  <optgroup label="Studio">
+    <option value="impact">Impact</option>
+    <option value="notes">Field notes</option>
+    <option value="sonar">Sonar</option>
+  </optgroup>
+</select>
+<button id="replay">↻ Preview</button>
+</div>
 <main>
 <header><strong>Folio</strong><div id="mini"></div>Coastal studies<span class="push" id="count"></span></header>
 <div id="art"></div>
@@ -349,7 +418,7 @@ $('#show').onclick=()=>explain($('[data-show-tell="cover"]'))
 document.querySelectorAll('.close').forEach(button=>button.onclick=closeHelp)
 document.addEventListener('click',event=>{
   const button=event.target.closest('button')
-  if(event.target.closest('aside'))return
+  if(event.target.closest('aside,#studio'))return
   if(target){
     if(inspecting||button!==target){
       event.stopImmediatePropagation()
@@ -365,11 +434,25 @@ document.addEventListener('click',event=>{
 },true)
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape')closeHelp()
-  if(event.key!=='Tab'||(!target&&!inspecting))return
+  if(event.target.closest('#studio')||event.key!=='Tab'||(!target&&!inspecting))return
   const choices=target?(inspecting?[]:[target]).concat($('#tip .close')):[...document.querySelectorAll('[data-explain]'),help]
   event.preventDefault()
   choices[(choices.indexOf(document.activeElement)+(event.shiftKey?-1:1)+choices.length)%choices.length].focus()
 })
+function preview(){
+  const button=target||$('#cover')
+  const readOnly=target?inspecting:false
+  reset()
+  void main.offsetWidth
+  explain(button,readOnly)
+}
+$('#style').onchange=event=>{
+  const style=event.target.value
+  if(style) main.dataset.style=style
+  else delete main.dataset.style
+  if(target)preview()
+}
+$('#replay').onclick=preview
 window.addEventListener('resize',position)
 </script>
 </html>
