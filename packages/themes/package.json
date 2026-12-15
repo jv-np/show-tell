@@ -1,6 +1,6 @@
 {
   "name": "@show-tell/themes",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -18,7 +18,7 @@
     }
   },
   "dependencies": {
-    "@show-tell/default": "0.2.4"
+    "@show-tell/default": "0.2.5"
   },
   "license": "BSD-3-Clause"
 }

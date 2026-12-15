@@ -356,6 +356,8 @@ function inPlace({ presentation, element }: Control) {
 
 export function createTheme(options: ThemeOptions = {}): Theme {
   return (api) => {
+    const zoom = api.host.parentElement?.currentCSSZoom || 1
+    if (zoom !== 1) api.host.style.zoom = String(1 / zoom)
     const messages = { ...english, ...cues, ...options.messages }
     for (const event of ['pointerdown', 'mousedown', 'click'])
       api.host.addEventListener(event, (e) => e.stopPropagation(), { signal: api.signal })

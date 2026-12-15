@@ -320,6 +320,94 @@ test('the same 3D lift fits a wide action, a group and a live editor', async ({ 
   expect(await link.boundingBox()).toEqual(start)
 })
 
+test('lifted controls keep their container size under important rules and return to responsive layout', async ({
+  page
+}) => {
+  await page.setContent(`
+    <style>
+      main { width: 24vw; height: 72px; margin: 80px 0 }
+      main .tile { width: 100% !important; height: 100% !important }
+    </style>
+    <main><button class="tile" data-show-tell="print">Print</button></main>
+  `)
+  await loadShowTell(page)
+  await page.evaluate(`
+    window.help = ST.showTell({tutorials:[{
+      id:'print', question:'Print an album?', steps:[{target:'print',advance:'click'}]
+    }]})
+  `)
+  const button = page.getByRole('button', { name: 'Print', exact: true })
+  const size = () => button.evaluate((el) => [el.offsetWidth, el.offsetHeight])
+  const face = page.locator('[data-show-tell-ui] .stage:not(.leaving) .face')
+  for (const width of [1200, 1800]) {
+    await page.setViewportSize({ width, height: 800 })
+    const before = await size()
+    expect(before).toEqual([width * 0.24, 72])
+    await page.evaluate('help.start("print")')
+    await expect(button).toHaveAttribute('data-show-tell-lift', /./)
+    expect(await size()).toEqual(before)
+    await face.evaluate(async (el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+    const lifted = (await button.boundingBox())!
+    expect(lifted.width).toBeGreaterThan(before[0])
+    expect(lifted.width).toBeLessThan(before[0] * 1.55)
+    if (width === 1200) {
+      await page.keyboard.press('Escape')
+      await expect(button).not.toHaveAttribute('style')
+      await button.evaluate((el) => {
+        el.style.setProperty('min-inline-size', '100%', 'important')
+        el.style.setProperty('max-height', '100%', 'important')
+        el.style.setProperty('box-sizing', 'content-box', 'important')
+        el.style.setProperty('padding', '0')
+        el.style.setProperty('border', 'none')
+      })
+    } else {
+      await button.evaluate((el) => el.style.setProperty('color', 'red'))
+      await button.click()
+      await expect(button).toHaveCSS('color', 'rgb(255, 0, 0)')
+      await expect(button).toHaveCSS('box-sizing', 'content-box')
+      expect(await button.evaluate((el) => el.style.getPropertyPriority('max-height'))).toBe('important')
+    }
+    await expect(button).not.toHaveAttribute('data-show-tell-lift')
+    expect(await size()).toEqual(before)
+  }
+})
+
+test('CSS zoom keeps the lifted button aligned and closing preserves declaration order', async ({ page }) => {
+  const style = 'max-width:100px!important;max-inline-size:100%!important'
+  await page.setContent(`
+    <style>
+      body { zoom: 1.2 }
+      section { margin: 40px; width: 240px }
+      button { zoom: 1.25; width: 100%; height: 40px }
+    </style>
+    <section><button style="${style}" data-show-tell="share">Share</button></section>
+  `)
+  await loadShowTell(page)
+  const source = page.locator('button[data-show-tell="share"]')
+  const before = (await source.boundingBox())!
+  await page.evaluate(`
+    window.help = ST.showTell({tutorials:[{
+      id:'share', question:'Share an album?', steps:[{target:'share',advance:'click'}]
+    }]})
+    help.start('share')
+  `)
+  const ui = page.locator('[data-show-tell-ui]')
+  const face = ui.locator('.stage .face')
+  await face.evaluate(async (el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+  const socket = (await ui.locator('.socket').boundingBox())!
+  const frame = (await face.boundingBox())!
+  const lifted = (await source.boundingBox())!
+  for (const key of ['width', 'height', 'x', 'y'] as const)
+    expect(Math.abs(socket[key] - before[key])).toBeLessThan(2)
+  expect(Math.abs(lifted.x - frame.x)).toBeLessThan(10)
+  expect(Math.abs(lifted.y - frame.y)).toBeLessThan(10)
+  expect(Math.abs(lifted.width - frame.width)).toBeLessThan(14)
+  expect(Math.abs(lifted.height - frame.height)).toBeLessThan(14)
+  await page.keyboard.press('Escape')
+  await expect(source).toHaveAttribute('style', style)
+  expect(await source.boundingBox()).toEqual(before)
+})
+
 test('a large inspection fits the viewport at peak lift and on resize', async ({ page }) => {
   await page.setViewportSize({ width: 1320, height: 800 })
   await page.setContent(

@@ -15,14 +15,45 @@ export function place(el: HTMLElement, rect: DOMRect) {
   })
 }
 
+function pinSize(el: HTMLElement, size: { width: string; height: string }) {
+  const { style } = el
+  const original = el.getAttribute('style')
+  const constraints = {
+    'box-sizing': 'border-box',
+    'min-width': size.width,
+    'max-width': size.width,
+    'min-height': size.height,
+    'max-height': size.height
+  }
+  const restore = Object.entries(constraints).map(([key, value]) => {
+    const previous = style.getPropertyValue(key)
+    const priority = style.getPropertyPriority(key)
+    style.setProperty(key, value, 'important')
+    const pinned = style.getPropertyValue(key)
+    return () => {
+      if (style.getPropertyValue(key) === pinned && style.getPropertyPriority(key) === 'important')
+        style.setProperty(key, previous, priority)
+    }
+  })
+  const applied = el.getAttribute('style')
+  return () => {
+    if (el.getAttribute('style') !== applied) {
+      for (const reset of restore) reset()
+    } else if (original === null) el.removeAttribute('style')
+    else el.setAttribute('style', original)
+  }
+}
+
 let sequence = 0
 function promote(el: HTMLElement) {
-  const before = el.getBoundingClientRect()
+  const { width, height } = el.getBoundingClientRect()
+  const zoom = el.currentCSSZoom || 1
+  const sizeAt = (scale: number) => ({ width: px(width / scale), height: px(height / scale) })
+  const size = sizeAt(zoom)
   const css = getComputedStyle(el)
   const slot = document.createElement('span')
   slot.setAttribute('aria-hidden', 'true')
-  const rect = { width: px(Math.ceil(before.width)), height: px(Math.ceil(before.height)) }
-  Object.assign(slot.style, rect, {
+  Object.assign(slot.style, sizeAt(el.parentElement?.currentCSSZoom || 1), {
     display: css.display === 'inline' ? 'inline-block' : css.display,
     visibility: 'hidden',
     pointerEvents: 'none',
@@ -37,11 +68,10 @@ function promote(el: HTMLElement) {
     inset: css.inset
   })
   const patch: Record<string, string> = {
-    ...rect,
+    ...size,
     position: 'fixed',
     inset: 'auto',
     margin: '0',
-    'box-sizing': 'border-box',
     display: css.display,
     overflow: css.overflow,
     'background-color': css.backgroundColor,
@@ -55,8 +85,6 @@ function promote(el: HTMLElement) {
     translate: 'none',
     rotate: 'none',
     scale: 'none',
-    'max-width': 'none',
-    'max-height': 'none',
     top: '0',
     left: '0',
     transform: 'none'
@@ -76,14 +104,19 @@ function promote(el: HTMLElement) {
     el.showPopover()
   }
   for (const [key, value] of Object.entries(patch)) rule.setProperty(key, value, 'important')
+  const releaseSize = pinSize(el, size)
   return {
     slot,
     rule,
+    width,
+    height,
+    zoom,
     restore() {
       if (layer) {
         if (el.matches(':popover-open')) el.hidePopover()
         el.removeAttribute('popover')
       }
+      releaseSize()
       el.removeAttribute(marker)
       tag.remove()
       slot.remove()
@@ -209,6 +242,7 @@ export function lift(
   const promoted = inspect ? null : promote(el)
   const slot = promoted?.slot ?? source
   const rule = promoted?.rule
+  const zoom = promoted?.zoom ?? 1
   stage.inert = inspect
   let scale = 1
   let paintedWidth = 0,
@@ -224,8 +258,8 @@ export function lift(
     panel.style.maxHeight = px(Math.max(90, h * 0.46))
     const ph = panel.offsetHeight,
       pw = panel.offsetWidth
-    const ew = label ? rect.width : source.offsetWidth || rect.width,
-      eh = label ? rect.height : source.offsetHeight || rect.height
+    const ew = promoted?.width ?? (label ? rect.width : source.offsetWidth || rect.width),
+      eh = promoted?.height ?? (label ? rect.height : source.offsetHeight || rect.height)
     if (inspect && (paintedWidth !== ew || paintedHeight !== eh)) {
       const visual = visualOf(source)
       if (label)
@@ -285,14 +319,15 @@ export function lift(
     veil.style.setProperty('--x', px(x))
     veil.style.setProperty('--y', px(y))
     path.setAttribute('d', `M${rect.left} ${oy}H${rect.right}L${x + width / 2} ${y}H${x - width / 2}Z`)
-    rule?.setProperty('left', px(x - ew / 2), 'important')
-    rule?.setProperty('top', px(y - eh / 2), 'important')
+    rule?.setProperty('left', px((x - ew / 2) / zoom), 'important')
+    rule?.setProperty('top', px((y - eh / 2) / zoom), 'important')
     sync()
   }
   function sync() {
     if (!rule) return
     const transform = getComputedStyle(face).transform
-    const value = (transform === 'none' ? '' : transform + ' ') + `scale(${scale})`
+    const motion = transform === 'none' ? '' : transform
+    const value = `scale(${1 / zoom}) ${motion} scale(${scale * zoom})`
     if (rule.transform !== value) rule.setProperty('transform', value, 'important')
   }
   watchBounds(slot, signal, layout)
