@@ -30,10 +30,10 @@ One little **?** answers three different questions.
 
 ## Quick start
 
-Install the [v0.2.3 release](https://github.com/jv-np/show-tell/releases/tag/v0.2.3) in a browser project. The package includes TypeScript declarations and has zero runtime dependencies.
+Install the [v0.2.4 release](https://github.com/jv-np/show-tell/releases/tag/v0.2.4) in a browser project. The package includes TypeScript declarations and has zero runtime dependencies.
 
 ```sh
-npm install https://github.com/jv-np/show-tell/releases/download/v0.2.3/show-tell-0.2.3.tgz
+npm install https://github.com/jv-np/show-tell/releases/download/v0.2.4/show-tell-0.2.4.tgz
 ```
 
 Give an existing button an explanation and a question.

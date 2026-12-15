@@ -618,3 +618,98 @@ test('a dialog keeps the form usable from a slow hover to the downloaded file', 
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(downloads).toEqual(['album.txt'])
 })
+
+test('a popup field waits for the user and Escape dismisses its picker first', async ({ page }) => {
+  await page.setContent(`
+    <div data-show-tell="when" data-explain="Choose a date">
+      <input aria-label="When" role="combobox" aria-haspopup="dialog" aria-expanded="false">
+    </div>
+    <aside hidden>Choose day</aside>
+  `)
+  await loadShowTell(page)
+  await page.evaluate(`
+    const field=document.querySelector('input')
+    const popup=document.querySelector('aside')
+    field.onfocus=()=>{popup.hidden=false;field.setAttribute('aria-expanded','true')}
+    field.onkeydown=e=>{
+      if(e.key==='Escape'){popup.hidden=true;field.setAttribute('aria-expanded','false')}
+    }
+    ST.showTell({tutorials:[{id:'dates',question:'Choose a date?',steps:[{target:'when'}]}]}).start('dates')
+  `)
+  const ui = page.locator('[data-show-tell-ui]')
+  const field = page.getByRole('combobox')
+  await expect(field).toHaveAttribute('aria-expanded', 'false', { timeout: 1000 })
+  await expect(ui.locator('.tip')).toBeVisible()
+  await field.click()
+  await expect(page.locator('aside')).toBeVisible()
+  await expect(ui.locator('.tip')).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('aside')).toBeHidden()
+  await expect(ui.locator('.tip')).toBeVisible()
+  await ui.getByText('Done').click()
+  await expect(ui.locator('.launcher')).toBeVisible()
+})
+
+test('after a disclosure, optional fields may appear as the section opens', async ({ page }) => {
+  await page.setContent(`
+    <button data-show-tell="more" aria-expanded="false">Details</button>
+    <section hidden><input data-show-tell="title" aria-label="Title"></section>
+  `)
+  await loadShowTell(page)
+  await page.evaluate(`
+    const button=document.querySelector('button')
+    button.onclick=()=>{
+      button.setAttribute('aria-expanded','true')
+      setTimeout(()=>document.querySelector('section').hidden=false,200)
+    }
+    ST.showTell({tutorials:[{id:'details',question:'Edit details?',steps:[
+      {target:'more',advance:'click'},{target:'title',ifAvailable:true},{target:'notes',ifAvailable:true}
+    ]}]}).start('details')
+  `)
+  await page.getByRole('button', { name: 'Details', exact: true }).click()
+  await expect(page.getByRole('textbox')).toBeFocused({ timeout: 1800 })
+  const ui = page.locator('[data-show-tell-ui]')
+  await ui.getByText('Done').click()
+  await expect(ui.locator('.launcher')).toBeVisible()
+})
+
+test('opening help preserves contextual tools that dismiss on an outside press', async ({ page }) => {
+  await page.setContent(
+    `<nav><button data-show-tell="wrap" data-explain="Wrap the selected text" data-question="Wrap a line?">Wrap</button></nav>`
+  )
+  await loadShowTell(page)
+  await page.evaluate(`
+    const toolbar=document.querySelector('nav')
+    toolbar.onfocusout=e=>{if(!toolbar.contains(e.relatedTarget)) toolbar.hidden=true}
+    document.addEventListener('pointerdown',e=>{ if(!toolbar.contains(e.target)) toolbar.hidden=true })
+    ST.showTell({tutorials:[{id:'wrap',question:'Wrap a line?',steps:[{target:'wrap'}]}]})
+  `)
+  const ui = page.locator('[data-show-tell-ui]')
+  await ui.locator('.launcher').click()
+  await expect(ui.getByText('Wrap a line?')).toBeVisible({ timeout: 1300 })
+  await ui.getByText('Wrap a line?').click()
+  await expect(ui.locator('.tip')).toContainText('Wrap the selected text')
+  await expect(page.getByRole('button', { name: 'Wrap', exact: true })).toBeFocused()
+  await ui.locator('.tip .primary').click({ delay: 90 })
+  await expect(ui.locator('.launcher')).toBeVisible({ timeout: 1000 })
+  await expect(ui.locator('.notice')).toHaveCount(0)
+})
+
+test('an idle guide leaves the page status alone and announces instructions during a tour', async ({
+  page
+}) => {
+  await page.setContent(
+    '<output>Saved</output><button data-show-tell="save" data-explain="Save your edits" data-question="How do I save?">Save</button>'
+  )
+  await loadShowTell(page)
+  await page.evaluate('ST.showTell()')
+  const status = page.getByRole('status')
+  await expect(status).toHaveCount(1, { timeout: 1000 })
+  const ui = page.locator('[data-show-tell-ui]')
+  await ui.locator('.launcher').click()
+  await ui.locator('.question').click()
+  await expect(ui.locator('[aria-live=polite]')).toHaveText('Save your edits')
+  await page.keyboard.press('Escape')
+  await expect(status).toHaveText('Saved')
+  await expect(ui.locator('[aria-live=polite]')).toBeEmpty()
+})

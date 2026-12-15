@@ -1,4 +1,4 @@
-import { watchBounds } from '@show-tell/core'
+import { popupOpen, watchBounds } from '@show-tell/core'
 import type { ThemeOptions } from './index.js'
 import { createStage, place } from './lift.js'
 import { surfaceOf } from './geometry.js'
@@ -114,9 +114,7 @@ export function anchor(
   }
 
   function popup() {
-    const open =
-      element.matches('[role=combobox][aria-expanded=true], [aria-haspopup][aria-expanded=true]') ||
-      !!element.querySelector('[role=combobox][aria-expanded=true], [aria-haspopup][aria-expanded=true]')
+    const open = popupOpen(element)
     for (const surface of [panel, pointer, veil, frame]) surface.hidden = open
     if (open) settle()
     else align()

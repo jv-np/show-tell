@@ -1,6 +1,6 @@
 {
   "name": "@show-tell/default",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -14,7 +14,7 @@
     }
   },
   "dependencies": {
-    "@show-tell/core": "0.2.3"
+    "@show-tell/core": "0.2.4"
   },
   "license": "BSD-3-Clause"
 }

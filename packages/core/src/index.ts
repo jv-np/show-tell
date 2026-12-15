@@ -11,6 +11,12 @@ function visible(element: HTMLElement) {
   )
 }
 
+export function popupOpen(element: HTMLElement) {
+  const popup =
+    '[role=combobox][aria-expanded=true], [aria-haspopup]:not([aria-haspopup=false])[aria-expanded=true]'
+  return element.matches(popup) || !!element.querySelector(popup)
+}
+
 function disabled(element: HTMLElement) {
   return element.matches(':disabled,[aria-disabled=true]')
 }
@@ -247,18 +253,19 @@ export function createShowTell(options: Options): ShowTell {
   }
 
   let ready = false
+  let opening = false
   function resolveStep(step: Step, selected?: Control) {
     if (!tour || !ready || view.kind !== 'waiting') return
     const control = selected ?? targetFor(step)
     if (control) focusStep(step, control)
-    else if (step.ifAvailable) {
+    else if (step.ifAvailable && !opening) {
       index++
       skipped++
       enter()
     }
   }
 
-  function enter() {
+  function enter(afterAction = false) {
     if (!tour || lifetime.signal.aborted) return
     const { steps, question } = tour
     let selected: Control | undefined
@@ -266,7 +273,7 @@ export function createShowTell(options: Options): ShowTell {
       const step = steps[index]
       if (step.skip && index > replayThrough) decisions.set(index, step.skip())
       if (!decisions.get(index)) {
-        if (!step.ifAvailable || step.prepare) break
+        if (!step.ifAvailable || step.prepare || (afterAction && typeof step.target === 'string')) break
         selected = targetFor(step)
         if (selected) break
       }
@@ -277,12 +284,21 @@ export function createShowTell(options: Options): ShowTell {
     if (!step) return close()
     if (step.prepare || step.advance === 'change') clearHistory()
     ready = false
+    opening = afterAction && !!step.ifAvailable && !step.prepare && typeof step.target === 'string'
     present({ kind: 'waiting', question })
     const { signal } = display
     const fail = () => {
       if (!signal.aborted) present({ kind: 'unavailable', question })
     }
-    const timer = setTimeout(fail, timeout)
+    const timer = opening
+      ? setTimeout(
+          () => {
+            opening = false
+            resolveStep(step)
+          },
+          Math.min(450, timeout)
+        )
+      : setTimeout(fail, timeout)
     signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
     function prepared() {
       if (signal.aborted) return
@@ -312,7 +328,7 @@ export function createShowTell(options: Options): ShowTell {
     if (!tour) return
     if (view.kind === 'focus' && view.advance === 'click') clearHistory()
     index++
-    enter()
+    enter(view.kind === 'focus' && view.advance !== 'next')
   }
 
   let advancing: AbortSignal | undefined
@@ -399,6 +415,7 @@ export function createShowTell(options: Options): ShowTell {
     'keydown',
     (event) => {
       if (view.kind !== 'closed' && event.key === 'Escape') {
+        if (view.kind === 'focus' && view.advance !== 'inspect' && popupOpen(view.control.element)) return
         event.preventDefault()
         event.stopImmediatePropagation()
         close()

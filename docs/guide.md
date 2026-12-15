@@ -61,7 +61,7 @@ Inquiry always lifts a read-only preview. Its hover effects follow the pointer o
 
 The default theme checks the visible part of each target against the page beneath the help layer. Scroll a list under a sticky header or footer and the marks disappear as the controls are covered. Wheel input follows the scrollable panel under the pointer. Guided steps can still bring offscreen controls into view.
 
-During a walkthrough, a standalone action stays lifted and accepts the original click. Editors, groups containing interactive controls, and controls in tables, menus or tab lists lift briefly and settle in place. You can start typing or clicking immediately. The animation yields to that input. Opening a combobox hides the guide until the popup closes.
+During a walkthrough, a standalone action stays lifted and accepts the original click. Editors, groups containing interactive controls, and controls in tables, menus or tab lists lift briefly and settle in place. You can start typing or clicking immediately. The animation yields to that input. A field that opens a popup on focus waits for the user to enter it. Opening a combobox hides the guide until the popup closes. While it is open, the control handles Escape first. Pointer presses on the guide stay inside it so that opening help can preserve a contextual toolbar.
 
 Set `data-show-tell-presentation="anchor"` to request the in-place behavior explicitly, or `"lift"` for a standalone control that can move. Width alone never changes the interaction.
 
@@ -85,6 +85,8 @@ In the [plant journal](../examples/solid/src/main.tsx), choosing **Schedule** mo
 Mark a group with `aria-busy="true"` while its fields load. A required step waits for that attribute to clear before showing the group. When a manual step leads directly to a required click on a named button already on the page, **Next** follows the button’s disabled state. Changing a selection can enable the action without restarting the step.
 
 **Back** lets someone revise their choices until they click the action. It preserves edits and stops at completed actions, change steps and preparation boundaries. The small **?** returns to the current help menu. The default renderer remembers a search while a matching question is still available.
+
+After a click or change, the guide gives an immediately following optional named control up to 450 ms to appear. This accommodates animated disclosures. Use a required step for data that must load before the walkthrough can continue.
 
 For optional steps, a string target lets progress respond as fields appear or disappear. A resolver used with `ifAvailable` can run when progress is calculated. Keep it free of side effects. When the remaining path still depends on a future action, the card shows the current step number until it can give a total.
 

@@ -357,11 +357,12 @@ function inPlace({ presentation, element }: Control) {
 export function createTheme(options: ThemeOptions = {}): Theme {
   return (api) => {
     const messages = { ...english, ...cues, ...options.messages }
-    api.host.addEventListener('click', (event) => event.stopPropagation(), { signal: api.signal })
+    for (const event of ['pointerdown', 'mousedown', 'click'])
+      api.host.addEventListener(event, (e) => e.stopPropagation(), { signal: api.signal })
     const root = api.host.attachShadow({ mode: 'open' })
     const style = node('style', '', styles + (options.css ?? '') + reduced)
     const live = node('span', 'announce')
-    live.setAttribute('role', 'status')
+    live.setAttribute('aria-atomic', 'true')
     live.setAttribute('aria-live', 'polite')
     root.append(style, live)
     let lifted: HTMLElement | null = null
@@ -502,7 +503,22 @@ export function createTheme(options: ThemeOptions = {}): Theme {
         view.kind === 'focus' &&
         view.advance === 'next' &&
         anchored &&
-        !first?.matches('input,textarea,select,[contenteditable]')
+        (!first?.matches('input,textarea,select,[contenteditable]') ||
+          !!first.closest('[role=combobox],[aria-haspopup]:not([aria-haspopup=false])'))
+      if (real) {
+        el.addEventListener(
+          'mousedown',
+          (event) => {
+            if (
+              real.contains(document.activeElement) &&
+              event.target instanceof Element &&
+              event.target.closest('button')
+            )
+              event.preventDefault()
+          },
+          { signal }
+        )
+      }
       const focus =
         resume ?? current ?? ((reading && el.querySelector<HTMLElement>('.primary:enabled')) || first)
       focus?.focus({ preventScroll: true })
