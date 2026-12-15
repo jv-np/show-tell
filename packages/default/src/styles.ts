@@ -118,6 +118,9 @@ small{font-size:12px}
 .tip p{line-height:1.5;font-size:15px;margin:8px 0 0;color:var(--muted)}
 .actions{display:flex;gap:14px;align-items:center;margin-top:16px}
 .actions .primary{margin-top:0}
+.actions .primary:disabled{background:var(--faint);color:var(--muted);cursor:not-allowed;transform:none;box-shadow:none}
+.actions:has(.cue) .previous{margin-right:auto}
+.actions:has(.previous) .cue{justify-content:flex-end}
 .previous{color:var(--muted);font-size:14px;font-weight:630}
 .actions:has(.cue){padding-top:12px;border-top:1px solid var(--faint);margin-top:14px}
 .cue{display:flex;align-items:center;gap:8px;font-weight:650;font-size:13px;line-height:1.35}
@@ -135,9 +138,26 @@ small{font-size:12px}
 .tip.compact{padding:10px 13px}
 .tip.compact header{margin:-4px -5px 4px 0}
 .tip.compact .home{scale:.8}
-.tip.compact .actions{margin:4px 0 0;position:sticky;bottom:-10px;background:var(--sheet);padding:5px 0 8px}
+.tip.compact .actions{margin:5px 0 0;position:sticky;bottom:-10px;background:var(--sheet);padding:3px 0}
+.tip.strip{width:min(740px,calc(100vw - 24px));display:grid;grid-template-columns:auto auto 1fr auto auto;column-gap:10px;align-items:center;padding:8px 10px}
+.tip.strip header{display:contents}
+.tip.strip .home,.tip.strip .actions,.tip.strip .close{grid-row:1/3}
+.tip.strip .status{grid-area:1/2}
+.tip.strip .track{display:none}
+.tip.strip h2{grid-area:1/3}
+.tip.strip p{grid-area:2/2/3/4;line-height:1.35}
+.tip.strip .actions{grid-column:4;position:static;flex-wrap:wrap;justify-content:end;margin:0}
+.tip.strip .close{grid-column:5}
+@media(max-width:539px){
+  .tip.strip{grid-template-columns:auto auto 1fr auto auto;column-gap:6px}
+  .tip.strip .home,.tip.strip .close{grid-row:1}
+  .tip.strip h2{grid-column:3/5}
+  .tip.strip p{grid-column:1/4}
+  .tip.strip .actions{grid-area:2/4/3/6;max-width:120px;gap:6px}
+  .tip.strip .primary{padding-inline:12px}
+}
 .tip.compact h2{font-size:16px}
-.tip.compact p{font-size:14px;margin-top:4px}
+.tip.compact p{font-size:14px;margin-top:4px;line-height:1.35}
 @keyframes pop{from{opacity:0;scale:.5}72%{scale:1.09}to{scale:1}}
 @keyframes ripple{from{opacity:.9}to{opacity:0;inset:-24px}}
 @keyframes shine{0%{opacity:0;transform:scale(.2) rotate(-60deg)}62%{transform:scale(1.3) rotate(9deg)}100%{opacity:1;transform:scale(1)}}

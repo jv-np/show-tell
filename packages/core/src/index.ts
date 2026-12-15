@@ -11,6 +11,10 @@ function visible(element: HTMLElement) {
   )
 }
 
+function disabled(element: HTMLElement) {
+  return element.matches(':disabled,[aria-disabled=true]')
+}
+
 function describe(element: HTMLElement, text?: string): Control {
   const label =
     element.getAttribute('aria-label') ||
@@ -123,7 +127,7 @@ export function createShowTell(options: Options): ShowTell {
     for (const control of elements) {
       const { element, question, steps } = control
       const id = control.id || question
-      if (!id || !question || entries.has(id) || element.matches(':disabled,[aria-disabled=true]')) continue
+      if (!id || !question || entries.has(id) || disabled(element)) continue
       const target = control.id ?? (() => element)
       entries.set(id, { id, question, steps: steps ?? [{ target, advance: 'click' }] })
     }
@@ -160,8 +164,8 @@ export function createShowTell(options: Options): ShowTell {
 
   function targetFor(step: Step, discover = controls) {
     const control = find(step.target, discover)
-    if (step.advance && step.advance !== 'next' && control?.element.matches(':disabled,[aria-disabled=true]'))
-      return
+    if (!control || control.element.matches('[aria-busy=true]')) return
+    if (step.advance && step.advance !== 'next' && disabled(control.element)) return
     return control
   }
 
@@ -174,8 +178,8 @@ export function createShowTell(options: Options): ShowTell {
     }
   }
 
-  function goBack() {
-    if (!tour || view.kind !== 'focus' || view.advance !== 'next') return
+  function goBack(): void {
+    if (!tour || view.kind !== 'focus' || !view.canGoBack || advancing === display.signal) return
     const last = previousStep()
     if (!last) return refresh()
     history.pop()
@@ -213,7 +217,17 @@ export function createShowTell(options: Options): ShowTell {
       }
       current = next
     }
-    return { total, provisional }
+    const next = steps[index + 1]
+    const nextAction =
+      (steps[index].advance ?? 'next') === 'next' &&
+      next?.advance === 'click' &&
+      typeof next.target === 'string' &&
+      !next.ifAvailable &&
+      !next.prepare &&
+      !next.skip
+        ? find(next.target, discover)?.element
+        : undefined
+    return { total, provisional, nextAction }
   }
 
   function focusStep(step: Step, control: Control) {
@@ -261,7 +275,7 @@ export function createShowTell(options: Options): ShowTell {
     }
     const step = steps[index]
     if (!step) return close()
-    if (step.prepare || (step.advance ?? 'next') !== 'next') clearHistory()
+    if (step.prepare || step.advance === 'change') clearHistory()
     ready = false
     present({ kind: 'waiting', question })
     const { signal } = display
@@ -296,6 +310,7 @@ export function createShowTell(options: Options): ShowTell {
 
   function advance() {
     if (!tour) return
+    if (view.kind === 'focus' && view.advance === 'click') clearHistory()
     index++
     enter()
   }
@@ -318,11 +333,23 @@ export function createShowTell(options: Options): ShowTell {
           if (view.index + 1 === view.total) return close()
         }
         enter()
-      } else if (tour && view.advance === 'next') {
-        const { total, provisional } = progress(tour.steps)
+      } else if (tour && view.advance === 'click') {
         const canGoBack = !!previousStep()
-        if (total !== view.total || provisional !== view.provisional || canGoBack !== view.canGoBack)
-          present({ ...view, total, provisional, canGoBack })
+        if (disabled(view.control.element)) {
+          if (canGoBack) return goBack()
+          return enter()
+        }
+        if (canGoBack !== view.canGoBack) present({ ...view, canGoBack })
+      } else if (tour && view.advance === 'next') {
+        const { total, provisional, nextAction } = progress(tour.steps)
+        const canGoBack = !!previousStep()
+        if (
+          total !== view.total ||
+          provisional !== view.provisional ||
+          canGoBack !== view.canGoBack ||
+          nextAction !== view.nextAction
+        )
+          present({ ...view, total, provisional, canGoBack, nextAction })
       }
     }
   }
@@ -349,6 +376,7 @@ export function createShowTell(options: Options): ShowTell {
       previous: goBack,
       next: () => {
         if (view.kind !== 'focus' || view.advance !== 'next') return
+        if (view.nextAction && disabled(view.nextAction)) return
         history.push({ index, skipped, control: view.control })
         advance()
       },
@@ -394,7 +422,7 @@ export function createShowTell(options: Options): ShowTell {
     }
     if (view.kind !== 'focus' || !path.includes(view.control.element)) return
     const manual = view.advance === 'next' && (event.type === 'click' || event.type === 'change')
-    if (!manual && event.type !== view.advance) return
+    if (!manual && (event.type !== view.advance || disabled(view.control.element))) return
     const { signal } = display
     if (advancing === signal) return
     if (manual) activated = signal

@@ -313,6 +313,22 @@ function surface(
       if (view.advance === 'next') {
         const next = button('primary', last ? messages.done : messages.next, api.next)
         next.append(icon(last ? 'M5 12l4 4L19 6' : 'M4 12h16m-7-7 7 7-7 7'))
+        const action = view.nextAction
+        if (action) {
+          const update = () => {
+            next.disabled = action.matches(':disabled,[aria-disabled=true]')
+          }
+          update()
+          const observer = new MutationObserver(update)
+          observer.observe(action, { attributeFilter: ['disabled', 'aria-disabled'] })
+          for (
+            let field = action.closest('fieldset');
+            field;
+            field = field.parentElement?.closest('fieldset') ?? null
+          )
+            observer.observe(field, { attributeFilter: ['disabled'] })
+          signal.addEventListener('abort', () => observer.disconnect(), { once: true })
+        }
         actions.append(next)
       } else if (view.advance !== 'inspect') {
         const cue = node('div', 'cue', messages[view.advance])
@@ -348,6 +364,7 @@ export function createTheme(options: ThemeOptions = {}): Theme {
     live.setAttribute('role', 'status')
     live.setAttribute('aria-live', 'polite')
     root.append(style, live)
+    let lifted: HTMLElement | null = null
     function syncLayer() {
       const host = api.host
       if (!host.isConnected || typeof host.showPopover !== 'function') return
@@ -364,6 +381,7 @@ export function createTheme(options: ThemeOptions = {}): Theme {
         if (
           el instanceof HTMLElement &&
           el !== api.host &&
+          !lifted?.matches(':popover-open') &&
           el.matches('[popover]:not([data-show-tell-lift])')
         )
           syncLayer()
@@ -435,6 +453,7 @@ export function createTheme(options: ThemeOptions = {}): Theme {
       const focused = view.kind === 'focus'
       const real = focused && view.advance !== 'inspect' ? view.control.element : null
       const anchored = focused && view.advance !== 'inspect' && inPlace(view.control)
+      lifted = anchored ? null : real
       if (focused) {
         el.classList.add('tip')
         const veil = anchored
@@ -460,29 +479,32 @@ export function createTheme(options: ThemeOptions = {}): Theme {
       const list = el.querySelector('.questions')
       if (list) list.scrollTop = scroll
       const tabStops = () => {
-        const items = Array.from(
-          root.querySelectorAll<HTMLElement>(
-            'button:not(:disabled),a[href],input,select,textarea,[tabindex="0"]'
-          )
+        const selector = 'button,a[href],input,select,textarea,[tabindex],[contenteditable]'
+        const items = Array.from(root.querySelectorAll<HTMLElement>(selector))
+        if (real) items.unshift(real, ...real.querySelectorAll<HTMLElement>(selector))
+        return items.filter(
+          (item) =>
+            item.tabIndex >= 0 &&
+            !item.matches(':disabled') &&
+            !item.closest('[inert]') &&
+            item.getClientRects().length &&
+            getComputedStyle(item).visibility === 'visible'
         )
-        if (real) {
-          items.unshift(
-            ...real.querySelectorAll<HTMLElement>(
-              'button:not(:disabled),a[href],input,select,textarea,[tabindex="0"]'
-            )
-          )
-          if (real.tabIndex >= 0) items.unshift(real)
-        }
-        return items.filter((item) => item.getClientRects().length)
       }
       const first = real
         ? tabStops()[0]
         : (el.querySelector<HTMLElement>('.inspect,.question,.primary,.mark') ??
           el.querySelector('button:not([hidden])'))
       const resume = typing ? el.querySelector<HTMLInputElement>('.search') : null
+      const active = document.activeElement
+      const current = active instanceof HTMLElement && real?.contains(active) ? active : null
       const reading =
-        view.kind === 'focus' && view.advance === 'next' && anchored && !(real instanceof HTMLSelectElement)
-      const focus = resume ?? ((reading && el.querySelector<HTMLElement>('.primary')) || first)
+        view.kind === 'focus' &&
+        view.advance === 'next' &&
+        anchored &&
+        !first?.matches('input,textarea,select,[contenteditable]')
+      const focus =
+        resume ?? current ?? ((reading && el.querySelector<HTMLElement>('.primary:enabled')) || first)
       focus?.focus({ preventScroll: true })
       if (resume) resume.setSelectionRange(resume.value.length, resume.value.length)
       window.addEventListener(

@@ -182,7 +182,7 @@ export function createStage(el: HTMLElement, options: ThemeOptions) {
     }))
       stage.style.setProperty('--' + k, v)
   }
-  return { stage, face, reduce, duration, position }
+  return { stage, face, reduce, position }
 }
 
 export function lift(
@@ -198,7 +198,7 @@ export function lift(
   const socket = document.createElement('div')
   socket.className = 'socket'
   const source = inspect ? surfaceOf(el) : el
-  const { stage, face, reduce, duration, position } = createStage(source, options)
+  const { stage, face, reduce, position } = createStage(source, options)
   const beam = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   beam.classList.add('beam')
   beam.innerHTML =
@@ -324,12 +324,29 @@ export function lift(
   el.addEventListener('pointerdown', () => stage.classList.add('pressed'), events)
   window.addEventListener('pointerup', () => stage.classList.remove('pressed'), events)
   let frame = 0
-  const start = performance.now()
-  function follow() {
-    sync()
-    if (!reduce.matches && performance.now() - start < duration + 60) frame = requestAnimationFrame(follow)
+  if (promoted && !reduce.matches) {
+    const motion = face
+      .getAnimations()
+      .find(
+        (animation) =>
+          animation.effect instanceof KeyframeEffect &&
+          animation.effect.getKeyframes().some((key) => key.transform)
+      )
+    const end = motion?.effect?.getComputedTiming().endTime
+    if (motion && typeof end === 'number' && Number.isFinite(end)) {
+      // Sample both layers on the same frame, even when the compositor runs ahead.
+      motion.pause()
+      const start = performance.now()
+      const follow = (now: number) => {
+        if (now - start < end) {
+          motion.currentTime = Math.max(0, now - start)
+          frame = requestAnimationFrame(follow)
+        } else motion.finish()
+        sync()
+      }
+      follow(start)
+    }
   }
-  if (promoted) follow()
   signal.addEventListener(
     'abort',
     () => {

@@ -82,7 +82,9 @@ In the [plant journal](../examples/solid/src/main.tsx), choosing **Schedule** mo
 | An optional field that might be hidden | `{ target: 'reminder', ifAvailable: true }`. The guide skips this step if the field is unavailable when reached. |
 | Data that is still loading | A required target, optionally with `prepare(signal)`. Set `timeout` for the expected wait. |
 
-**Back** revisits visible reading steps. It keeps the user's edits and stops at steps that require an action or preparation. The small **?** returns to the current help menu. The default renderer remembers a search while a matching question is still available.
+Mark a group with `aria-busy="true"` while its fields load. A required step waits for that attribute to clear before showing the group. When a manual step leads directly to a required click on a named button already on the page, **Next** follows the button’s disabled state. Changing a selection can enable the action without restarting the step.
+
+**Back** lets someone revise their choices until they click the action. It preserves edits and stops at completed actions, change steps and preparation boundaries. The small **?** returns to the current help menu. The default renderer remembers a search while a matching question is still available.
 
 For optional steps, a string target lets progress respond as fields appear or disappear. A resolver used with `ifAvailable` can run when progress is calculated. Keep it free of side effects. When the remaining path still depends on a future action, the card shows the current step number until it can give a total.
 
@@ -127,7 +129,7 @@ const help = showTell({
 | `closed` | Offer `api.menu()` and optionally signal unread news. |
 | `menu` | Display the available questions. Use `api.start(id)`, `api.inquire()` or `api.news()`. |
 | `inquiry` | Provide accessible selection targets for the listed controls. Call `api.inspect(element)`. |
-| `focus` | Present the explanation. Keep inspection read-only. For manual steps offer `api.next()` and, when `view.canGoBack`, `api.previous()`. Use `view.question` for the goal and `view.provisional` to distinguish an estimated total. Leave real interactions to the application. |
+| `focus` | Present the explanation. Keep inspection read-only. For manual steps offer `api.next()`. If present, `view.nextAction` is the button whose disabled state should also disable **Next**. Offer `api.previous()` whenever `view.canGoBack` is true. Use `view.question` for the goal and `view.provisional` to distinguish an estimated total. Leave real interactions to the application. |
 | `news` | Render release content as text. Open the referenced tutorial with `api.start(id)`. |
 | `waiting`, `unavailable` | Allow cancellation and offer `api.retry()` after failure. |
 

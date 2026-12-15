@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build } from 'vite'
@@ -444,4 +444,177 @@ test('inquiry follows the visible rows under a sticky footer and inside a scroll
   await expect.poll(names).toEqual(['Two', 'Three', 'Four'])
   await page.mouse.wheel(0, -80)
   await expect.poll(names).toEqual(['One', 'Two', 'Three'])
+})
+
+test('a late tooltip cannot cover a lifted action or steal its click', async ({ page }) => {
+  await page.setContent(`<button data-show-tell="open" data-explain="Open the picker" data-question="Choose a print?">Choose</button>
+    <aside popover="manual" style="inset:10px auto auto 10px">Picker</aside>`)
+  await loadShowTell(page)
+  await page.evaluate(`
+    const trigger=document.querySelector('button')
+    const tooltip=document.querySelector('aside')
+    trigger.onpointerenter=()=>setTimeout(()=>tooltip.showPopover(),120)
+    trigger.onclick=()=>{tooltip.hidePopover();trigger.textContent='Opened'}
+    ST.showTell()
+  `)
+  const ui = page.locator('[data-show-tell-ui]')
+  await ui.locator('.launcher').click()
+  await ui.locator('.question').click()
+  const button = page.getByRole('button', { name: 'Choose', exact: true })
+  await button.hover()
+  await expect(page.locator('aside')).toBeVisible()
+  await page.waitForTimeout(500)
+  const rect = (await button.boundingBox())!
+  await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2)
+  await expect(page.getByRole('button', { name: 'Opened' })).toBeVisible({ timeout: 1200 })
+  await expect(ui.locator('.tip')).toHaveCount(0)
+})
+
+test('a live choice only advances to an enabled action and permits revision before the click', async ({
+  page
+}) => {
+  await page.setContent(`
+    <section data-show-tell="options"><input aria-label="Search"><label><input type="checkbox">Include cover</label></section>
+    <button data-show-tell="save" disabled>Save</button>
+    <input data-show-tell="finish" aria-label="Finish">
+  `)
+  await loadShowTell(page)
+  await page.evaluate(`
+    document.querySelector('section').onchange=e=>document.querySelector('button').disabled=!e.target.checked
+    window.saved=0
+    document.querySelector('button').onclick=()=>saved++
+    ST.showTell({tutorials:[{id:'choose',question:'Create an album',steps:[
+      {target:'options'}, {target:'save',advance:'click'}, {target:'finish'}
+    ]}]}).start('choose')
+  `)
+  const ui = page.locator('[data-show-tell-ui]')
+  const next = ui.getByRole('button', { name: 'Next' })
+  const back = ui.getByRole('button', { name: '← Back', exact: true })
+  const checkbox = page.getByRole('checkbox')
+  await expect(next).toBeDisabled({ timeout: 1500 })
+  await checkbox.check()
+  await expect(next).toBeEnabled()
+  await next.click()
+  await back.click()
+  await expect(checkbox).toBeChecked()
+  await checkbox.uncheck()
+  await expect(next).toBeDisabled()
+  await checkbox.check()
+  await next.click()
+  expect(await page.evaluate('saved')).toBe(0)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(ui.getByRole('button', { name: 'Done' })).toBeVisible()
+  await expect(back).toHaveCount(0)
+  expect(await page.evaluate('saved')).toBe(1)
+})
+
+test('a dialog keeps the form usable from a slow hover to the downloaded file', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.setContent(`
+    <style>
+      section { position:fixed; width:min(696px,94vw); height:56vh; inset:26vh 0 auto; margin:auto }
+      fieldset { position:fixed; top:20vh; right:25vw; border:none; padding:0 }
+      label { position:absolute; bottom:0; left:0 }
+    </style>
+    <button data-show-tell="open">Prints</button>
+    <aside popover="manual" style="inset:10px auto auto 10px">Choose prints</aside>
+    <div role="dialog" hidden>
+      <section data-show-tell="options" aria-busy="true" aria-label="Choose prints" data-explain="Search by title and choose the photographs to include in your album.">
+        <input disabled><input aria-label="Search"><label><input type="checkbox">Include cover</label>
+      </section>
+      <fieldset disabled><button data-show-tell="save">Save</button></fieldset>
+    </div>
+  `)
+  await loadShowTell(page)
+  await page.evaluate(`
+    const dialog=document.querySelector('[role=dialog]')
+    const tooltip=document.querySelector('aside')
+    const open=document.querySelector('button')
+    const save=document.querySelector('fieldset button')
+    open.onpointerenter=()=>setTimeout(()=>tooltip.showPopover(),120)
+    open.onclick=()=>{tooltip.hidePopover(); dialog.hidden=false}
+    document.querySelector('[type=checkbox]').onchange=e=>save.parentElement.disabled=!e.target.checked
+    save.onclick=()=>{
+      save.disabled=true
+      const file=document.createElement('a')
+      file.href=URL.createObjectURL(new Blob([document.querySelector('[aria-label=Search]').value]))
+      file.download='album.txt'
+      file.click()
+      dialog.remove()
+    }
+    ST.showTell({tutorials:[{id:'album',question:'Create an album',steps:[
+      {target:'open', advance:'click'}, {target:'options'}, {target:'save',advance:'click'}
+    ]}]})
+  `)
+  const ui = page.locator('[data-show-tell-ui]')
+  const search = page.getByLabel('Search')
+  const next = ui.getByRole('button', { name: 'Next' })
+  const downloads: string[] = []
+  page.on('download', (file) => downloads.push(file.suggestedFilename()))
+  await ui.locator('.launcher').click()
+  await ui.locator('.question').click()
+  const open = page.getByRole('button', { name: 'Prints', exact: true })
+  await open.hover()
+  await expect(page.locator('aside')).toBeVisible()
+  await open.click({ timeout: 2500 })
+  await expect(search).toBeVisible()
+  await page.waitForTimeout(240)
+  await expect(ui.locator('.anchor')).toHaveCount(0)
+  await page.locator('[data-show-tell=options]').evaluate((group) => group.setAttribute('aria-busy', 'false'))
+  await expect(search).toBeFocused()
+  await page.keyboard.type('Dawn')
+  await page.keyboard.press('Tab')
+  const cover = page.getByRole('checkbox')
+  await expect(cover).toBeFocused()
+  await expect(next).toBeDisabled()
+  const group = page.locator('[data-show-tell=options]')
+  async function tipPosition() {
+    return (await ui.locator('.tip').boundingBox())!.x > 640
+  }
+  const initial = await tipPosition()
+  for (const offset of [0.25, -0.25]) {
+    await group.evaluate((el, x) => (el.style.translate = x + 'px'), offset)
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    )
+    expect(await tipPosition()).toBe(initial)
+  }
+  for (const [width, height] of [
+    [1280, 720],
+    [667, 375],
+    [375, 667]
+  ]) {
+    await page.setViewportSize({ width, height })
+    await expect
+      .poll(() =>
+        ui.locator('.tip').evaluate((tip) => {
+          const a = tip.getBoundingClientRect()
+          const b = document.querySelector('section')!.getBoundingClientRect()
+          return (
+            tip.scrollHeight <= tip.clientHeight &&
+            (a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom)
+          )
+        })
+      )
+      .toBe(true)
+  }
+  await cover.check()
+  await next.click()
+  await ui.getByRole('button', { name: '← Back', exact: true }).click()
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue('Dawn')
+  await expect(cover).toBeChecked()
+  await next.click()
+  const save = page.getByRole('button', { name: 'Save', exact: true })
+  await save.evaluate((button) => button.setAttribute('aria-disabled', 'true'))
+  await expect(next).toBeDisabled()
+  await save.evaluate((button) => button.removeAttribute('aria-disabled'))
+  await next.click()
+  expect(downloads).toEqual([])
+  const file = page.waitForEvent('download')
+  await save.click()
+  expect(readFileSync(await (await file).path(), 'utf8')).toEqual('Dawn')
+  await expect(ui.locator('.tip')).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(downloads).toEqual(['album.txt'])
 })

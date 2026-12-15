@@ -51,6 +51,7 @@ export type View =
       control: Control
       question?: string
       canGoBack?: boolean
+      nextAction?: HTMLElement
       provisional?: boolean
       advance: 'inspect' | 'click' | 'change' | 'next'
       index: number

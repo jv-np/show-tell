@@ -58,25 +58,32 @@ export function anchor(
     veil.style.setProperty('--x', cx + 'px')
     veil.style.setProperty('--y', cy + 'px')
 
-    const pw = panel.offsetWidth
     const right = w - rect.right,
       below = h - rect.bottom
-    const beside = Math.max(right, rect.left) >= pw + 44
+    const onRight = right >= rect.left - 1
+    const side = onRight ? right : rect.left
+    const beside = side >= 288
+    panel.style.maxWidth = beside ? side - 36 + 'px' : ''
     const active = document.activeElement
     const focused =
       active && active !== element && element.contains(active) ? active.getBoundingClientRect() : null
-    const crowded = !beside && Math.max(rect.top, below) < 136
+    const vertical = Math.max(rect.top, below)
+    const strip = !beside && vertical < 210 && panel.hasAttribute('data-advance')
+    const wide = strip && w >= 540
+    const crowded = !beside && vertical < (wide ? 100 : 136)
     const after = beside
-      ? right >= rect.left
+      ? onRight
       : crowded && focused
         ? focused.top < h - focused.bottom
-        : below >= rect.top
+        : below >= rect.top - 1
     const room = beside ? h : after ? below : rect.top
-    const gap = room < 180 ? 16 : 32
+    const gap = beside ? 24 : room < 260 ? 18 : 32
     const space = room - gap - 12
-    panel.classList.toggle('compact', space < 168)
-    panel.style.maxHeight = Math.max(crowded ? 150 : 104, Math.min(h * 0.68, space)) + 'px'
-    const ph = panel.offsetHeight
+    panel.classList.toggle('compact', space < 232)
+    panel.classList.toggle('strip', strip)
+    panel.style.maxHeight = Math.max(wide ? 80 : crowded ? 150 : 104, Math.min(h * 0.68, space)) + 'px'
+    const pw = panel.offsetWidth,
+      ph = panel.offsetHeight
     pointer.style.display = space < 94 ? 'none' : ''
     const x = clamp(beside ? (after ? rect.right + gap : rect.left - pw - gap) : cx - pw / 2, w - pw)
     const y = clamp(beside ? cy - ph / 2 : after ? rect.bottom + gap : rect.top - ph - gap, h - ph)
