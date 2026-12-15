@@ -107,6 +107,7 @@ Each attribute has a job.
 | `data-explain` | A short answer for **What's this?**. This alone should be useful. |
 | `data-question` | Adds a question to the contextual menu. Choosing it automatically creates a single-step tutorial using the control and its explanation. |
 | `data-show-tell` | Gives the control a stable name that a longer tutorial or changelog entry can reference. |
+| `data-show-tell-presentation="anchor"` | Frames a control in place when its position matters, such as a gallery strip or a date picker. |
 
 Once Show-Tell is installed, this common case should require no per-control JavaScript, separate registration or duplicate help text. The attribute names are the prototype's working vocabulary. The public API is still open.
 

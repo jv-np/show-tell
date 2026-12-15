@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -90,9 +90,7 @@ test('the release package supports independent rendering, cancellation and live 
   }
 })
 
-test('help stays above a host popover and follows controls mounted during the next frame', async ({
-  page
-}) => {
+async function loadShowTell(page: Page) {
   const dist = await build({
     configFile: false,
     logLevel: 'error',
@@ -100,10 +98,16 @@ test('help stays above a host popover and follows controls mounted during the ne
   })
   const result = Array.isArray(dist) ? dist[0] : dist
   if (!('output' in result)) throw new Error('Expected an in-memory library build')
+  await page.addScriptTag({ content: result.output[0].code })
+}
+
+test('help stays above a host popover and follows controls mounted during the next frame', async ({
+  page
+}) => {
   await page.setContent(
     '<button id="open" data-show-tell="open">Options</button><div id="overlay" popover="manual" style="inset:0;width:100vw;height:100vh;padding:0;margin:0"><section></section></div>'
   )
-  await page.addScriptTag({ content: result.output[0].code })
+  await loadShowTell(page)
   await page.evaluate(`
     const overlay=document.querySelector('#overlay')
     document.querySelector('#open').onclick=()=>{
@@ -133,4 +137,58 @@ test('help stays above a host popover and follows controls mounted during the ne
   await page.getByRole('button', { name: 'OK' }).click({ timeout: 3000 })
   await expect(page.locator('.tip')).toHaveCount(0)
   await expect(page.locator('#overlay')).toBeVisible()
+})
+
+test('a walkthrough follows the real fields, supports Back and returns to a filtered menu', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 375, height: 660 })
+  await page.setContent(`<main style="display:grid;padding:40px;gap:70px">
+    <button data-show-tell="open">Edit</button>
+    <input data-show-tell="name" data-show-tell-presentation="anchor" aria-label="Name">
+    <input data-show-tell="email" data-show-tell-presentation="anchor" aria-label="Email">
+  </main>`)
+  await loadShowTell(page)
+  await page.evaluate(`
+    window.opened=0
+    document.querySelector('main button').onclick=()=>window.opened++
+    ST.showTell({
+      theme:ST.createTheme({searchLabel:'Search'}),
+      tutorials:[
+        {id:'account',question:'Edit my profile',steps:[
+          {target:'open',advance:'click'},
+          {target:'name',text:'Pick a name'},
+          {target:'extra',ifAvailable:true},
+          {target:'email',text:'Enter an email'}
+        ]},
+        ...Array.from({length:6},(_,i)=>({id:'item'+i,question:'Other '+i,steps:[{target:'email'}]}))
+      ]
+    })
+  `)
+  const ui = page.locator('[data-show-tell-ui]')
+  await ui.locator('.launcher').click()
+  await ui.locator('.search').fill('nonexistent')
+  await expect(ui.locator('.empty')).toBeVisible()
+  await ui.locator('.search').fill('profile')
+  await ui.locator('.question:visible').click()
+  await expect(ui.locator('.status')).toHaveText('Step 1')
+  await expect(ui.locator('.cue')).toBeVisible()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await expect(ui.locator('.tip')).toContainText('Step 2 of 3')
+  await expect(ui.locator('.previous')).toHaveCount(0)
+  const name = page.getByLabel('Name', { exact: true }).first()
+  await name.click()
+  await name.fill('Sam')
+  await ui.locator('.primary').click()
+  await expect(ui.locator('.tip')).toContainText('Step 3 of 3')
+  await expect(ui.locator('.primary')).toHaveText('Done')
+  await ui.locator('.previous').click()
+  await expect(ui.locator('.tip')).toContainText('Pick a name')
+  await expect(name).toHaveValue('Sam')
+  await ui.locator('.home').click()
+  await expect(ui.locator('.search')).toHaveValue('profile')
+  await expect(ui.locator('.question:visible')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(ui.locator('.veil')).toHaveCount(0)
+  expect(await page.evaluate('window.opened')).toEqual(1)
 })

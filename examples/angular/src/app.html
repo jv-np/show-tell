@@ -68,7 +68,7 @@
             <svg viewBox="0 0 24 24"><path d="M12 21 3 12C-3 4 7 0 12 7c5-7 15-3 9 5Z" /></svg>
           </button>
         </div>
-        <div class="strip" data-show-tell="prints" aria-label="Print selection">
+        <div class="strip" data-show-tell="prints" data-show-tell-presentation="anchor" aria-label="Print selection">
           @for (id of albums[album()].pieces; track id) {
             <button
               [attr.aria-label]="prints[id].name"

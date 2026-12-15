@@ -55,11 +55,36 @@ const help = showTell({
 - A step can provide `prepare(signal)` for asynchronous preparation. Honor cancellation. The core observes DOM changes while waiting for the target. A missing target offers a retry after `timeout` milliseconds (default 5000). Call `help.refresh()` for context changes outside the DOM.
 - Use `help.menu()`, `help.start(id)` and `help.close()` for programmatic control. Call `help.setTheme(theme)` to replace the renderer.
 
+### Guide a form
+
+Use `data-show-tell-presentation="anchor"` to keep a field, tab or group of controls in place. Use the default lift on the button that opens the form. Both presentations keep the actual controls interactive.
+
+```html
+<select data-show-tell="interval" data-show-tell-presentation="anchor"
+        data-explain="Choose the number of days between checks." aria-label="Watering interval">
+  <option>7 days</option>
+  <option>10 days</option>
+</select>
+```
+
+In the [plant journal](../examples/solid/src/main.tsx), choosing **Schedule** mounts the select. The walkthrough waits for it. **Next** leads to the real save button, and saving can remove the form immediately.
+
+| When a step depends on… | Use |
+| --- | --- |
+| A panel that opens after a click | `{ target: 'schedule', advance: 'click' }` followed by a required step for the field. |
+| A native value change | `{ target: 'interval', advance: 'change' }`. Use a manual step for a component that doesn't emit a DOM change event. |
+| An optional field that might be hidden | `{ target: 'reminder', ifAvailable: true }`. The guide skips this step if the field is unavailable when reached. |
+| Data that is still loading | A required target, optionally with `prepare(signal)`. Set `timeout` for the expected wait. |
+
+**Back** revisits visible reading steps. It keeps the user's edits and stops at steps that require an action or preparation. The small **?** returns to the current help menu. The default renderer remembers a search while a matching question is still available.
+
+For optional steps, a string target lets progress respond as fields appear or disappear. A resolver used with `ifAvailable` can run when progress is calculated. Keep it free of side effects. When the remaining path still depends on a future action, the card shows the current step number until it can give a total.
+
 ### Fit an existing application
 
 Pass `discover(root)` to supply the current list of `Control` objects when the host uses wrapper components, dialogs or inactive panels. Return the real element, a label and an explanation. Include an ID and question to offer it in the menu. An optional `steps` array turns that question into a walkthrough. Set `presentation: 'anchor'` to highlight a control in place, for example when a form field opens an overlay of its own.
 
-Use `createTheme({ messages, searchLabel })` to localize the default UI. The exported `Messages` type covers navigation, accessible names, empty states and step numbering. A search label enables filtering on menus with more than six questions. A release with `tutorial: { kind: 'inquiry' }` introduces inquiry directly.
+Use `createTheme({ messages, searchLabel })` to localize the default UI. The exported `Messages` type covers navigation, accessible names, empty states and step numbering. Set `click`, `change`, `noMatches` and `step(number)` alongside `progress(current, total)` to translate action hints and conditional progress. A search label enables filtering on menus with more than six questions. A release with `tutorial: { kind: 'inquiry' }` introduces inquiry directly.
 
 ## Author a theme
 
@@ -96,7 +121,7 @@ const help = showTell({
 | `closed` | Offer `api.menu()` and optionally signal unread news. |
 | `menu` | Display the available questions. Use `api.start(id)`, `api.inquire()` or `api.news()`. |
 | `inquiry` | Provide accessible selection targets for the listed controls. Call `api.inspect(element)`. |
-| `focus` | Present the explanation. Keep inspection read-only. Offer `api.next()` only for manual steps. Leave real interactions to the application. |
+| `focus` | Present the explanation. Keep inspection read-only. For manual steps offer `api.next()` and, when `view.canGoBack`, `api.previous()`. Use `view.question` for the goal and `view.provisional` to distinguish an estimated total. Leave real interactions to the application. |
 | `news` | Render release content as text. Open the referenced tutorial with `api.start(id)`. |
 | `waiting`, `unavailable` | Allow cancellation and offer `api.retry()` after failure. |
 

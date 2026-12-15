@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/show-tell.gif" alt="Stillroom lifts Log watering out of the plant journal. A claw machine then picks up Undo watering." width="860">
+  <img src="docs/walkthrough.gif" alt="A Stillroom walkthrough lifts Schedule, guides a change from 7 to 10 days, then lifts Save schedule." width="860">
 </p>
 
 One little **?** answers three different questions.
@@ -30,10 +30,10 @@ One little **?** answers three different questions.
 
 ## Quick start
 
-Install the [v0.1.0 release](https://github.com/jv-np/show-tell/releases/tag/v0.1.0) in a browser project. The package includes TypeScript declarations and has zero runtime dependencies.
+Install the [v0.2.0 release](https://github.com/jv-np/show-tell/releases/tag/v0.2.0) in a browser project. The package includes TypeScript declarations and has zero runtime dependencies.
 
 ```sh
-npm install https://github.com/jv-np/show-tell/releases/download/v0.1.0/show-tell-0.1.0.tgz
+npm install https://github.com/jv-np/show-tell/releases/download/v0.2.0/show-tell-0.2.0.tgz
 ```
 
 Give an existing button an explanation and a question.
@@ -57,6 +57,8 @@ const help = showTell()
 ```
 
 Open **? → How do I save a favorite?** The button lifts into focus. Its original click handler still runs. Press **Escape** to leave, or try **What's this?** to inspect it without changing anything.
+
+For a date picker, a gallery or a group of fields, add `data-show-tell-presentation="anchor"`. The page fades around the control and the guide moves beside it. The control stays in place.
 
 The help menu starts closed. As your app mounts and hides controls, the questions follow. Call `help.destroy()` when your app unmounts.
 
@@ -90,6 +92,8 @@ help.setTheme(createTheme(crane))
 ```
 
 Load any of the twelve optional themes on demand. Start from a [built-in scene](packages/themes/src), [replace one part of the UI](docs/guide.md#author-a-theme), or build a renderer using just `show-tell/core`. The built-ins use the same API you get.
+
+[Watch a claw machine pick up a button](docs/show-tell.gif)
 
 ## Run the examples
 

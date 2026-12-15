@@ -186,7 +186,12 @@ export function lift(
     '<defs><linearGradient id="light" x2="0" y2="1"><stop stop-color="#c1aaff" stop-opacity=".04"/><stop offset="1" stop-color="#bca3ff" stop-opacity=".55"/></linearGradient></defs><path fill="url(#light)"/>'
   const path = beam.querySelector('path')!
   root.append(veil, socket, stage, panel)
-  if (!options.scene) veil.append(beam)
+  if (!options.scene) {
+    veil.append(beam)
+    const spark = document.createElement('i')
+    spark.className = 'spark'
+    stage.append(spark, spark.cloneNode())
+  }
   const reduce = matchMedia('(prefers-reduced-motion:reduce)')
   const duration = options.duration ?? 780
   stage.style.setProperty('--duration', duration + 'ms')
@@ -218,7 +223,7 @@ export function lift(
     scale = Math.min(
       options.scale ?? 1.55,
       (w - 52) / ew,
-      Math.max(50, h - ph - margin - 60) / eh,
+      Math.max(40, h - ph - margin - 60) / eh,
       Math.max(240, ew) / ew
     )
     stage.style.setProperty('--magnification', String(scale))
@@ -227,16 +232,33 @@ export function lift(
     const ox = rect.left + rect.width / 2,
       oy = rect.top + rect.height / 2
     const x = clamp(
-      ox,
+      ox + Math.max(-132, Math.min(132, (w / 2 - ox) * 0.32)),
       Math.min(w / 2, Math.max(158, width / 2 + 24)),
       Math.max(w / 2, w - Math.max(158, width / 2 + 24))
     )
-    const above = oy >= h * 0.45
-    const gap = margin + 12 + height / 2
-    const edge = height / 2 + Math.min(margin, Math.max(12, (h - ph - gap - height / 2) / 2))
-    const y = above ? clamp(oy - 115, ph + gap + 12, h - edge) : clamp(oy + 115, edge, h - ph - gap - 12)
+    const above = oy >= h / 2
+    const padding = Math.min(margin, Math.max(0, (h - ph - height - 44) / 2))
+    const gap = padding + 14 + height / 2
+    const edge = height / 2 + padding + 12
+    const distance = Math.max(118, (height + rect.height) / 2 + 42)
+    let y = above
+      ? clamp(oy - distance, ph + gap + 12, h - edge)
+      : clamp(oy + distance, edge, h - ph - gap - 12)
+    let panelY = above ? y - gap - ph : y + gap
+    const clearance = (height + rect.height) / 2 + 22
+    if (Math.abs(y - oy) < clearance && !options.scene) {
+      const fitsAbove = oy - rect.height / 2 - ph >= 34 && oy + clearance <= h - edge
+      const fitsBelow = oy + rect.height / 2 + ph + 34 <= h && oy - clearance >= edge
+      if (fitsAbove && (above || !fitsBelow)) {
+        panelY = oy - rect.height / 2 - ph - 24
+        y = Math.min(oy + distance, h - edge)
+      } else if (fitsBelow) {
+        panelY = oy + rect.height / 2 + 24
+        y = Math.max(oy - distance, edge)
+      }
+    }
     panel.style.left = px(clamp(x - pw / 2, 12, w - pw - 12))
-    panel.style.top = px(above ? y - gap - ph : y + gap)
+    panel.style.top = px(clamp(panelY, 12, h - ph - 12))
     place(socket, rect)
     place(stage, new DOMRect(x - width / 2, y - height / 2, width, height))
     veil.style.setProperty('--x', px(x))
@@ -278,6 +300,16 @@ export function lift(
     },
     events
   )
+  if (promoted && panel.dataset.advance === 'click') {
+    el.addEventListener(
+      'click',
+      () => {
+        // A click can unmount its own control before the next step has a target.
+        face.replaceChildren(visualOf(el))
+      },
+      { capture: true, signal, once: true }
+    )
+  }
   el.addEventListener('pointerdown', () => stage.classList.add('pressed'), events)
   window.addEventListener('pointerup', () => stage.classList.remove('pressed'), events)
   let frame = 0
@@ -295,7 +327,7 @@ export function lift(
       if (!reduce.matches && el.isConnected) {
         stage.inert = true
         stage.style.setProperty('--depart', getComputedStyle(face).transform)
-        if (promoted) face.append(visualOf(el))
+        if (promoted) face.replaceChildren(visualOf(el))
       }
       promoted?.restore()
       if (reduce.matches || !el.isConnected) return
@@ -306,32 +338,4 @@ export function lift(
     { once: true }
   )
   return veil
-}
-
-export function anchor(root: ShadowRoot, element: HTMLElement, panel: HTMLElement, signal: AbortSignal) {
-  const outline = document.createElement('div')
-  outline.className = 'socket anchor'
-  root.append(outline, panel)
-  function align() {
-    const rect = element.getBoundingClientRect()
-    place(outline, rect)
-    panel.style.maxHeight = px(innerHeight * 0.45)
-    const w = panel.offsetWidth,
-      gap = 16
-    const beside = rect.right + w + 2 * gap <= innerWidth || rect.left > w + 2 * gap
-    const below = rect.top < innerHeight - rect.bottom
-    if (!beside)
-      panel.style.maxHeight = px(Math.max(112, Math.max(rect.top, innerHeight - rect.bottom) - gap * 2))
-    const h = panel.offsetHeight
-    const x = beside
-      ? rect.right + w + gap * 2 <= innerWidth
-        ? rect.right + gap
-        : rect.left - w - gap
-      : rect.left + (rect.width - w) / 2
-    const y = beside ? rect.top + (rect.height - h) / 2 : below ? rect.bottom + gap : rect.top - h - gap
-    panel.style.left = px(clamp(x, 12, innerWidth - w - 12))
-    panel.style.top = px(clamp(y, 12, innerHeight - h - 12))
-  }
-  watchBounds(element, signal, align)
-  window.addEventListener('resize', align, { signal })
 }

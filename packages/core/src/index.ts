@@ -24,6 +24,7 @@ function describe(element: HTMLElement, text?: string): Control {
     label,
     id: element.dataset.showTell,
     question: element.dataset.question,
+    presentation: element.dataset.showTellPresentation === 'anchor' ? 'anchor' : 'lift',
     explanation: text ?? element.dataset.explain ?? ''
   }
 }
@@ -52,6 +53,9 @@ export function createShowTell(options: Options): ShowTell {
   let tour: Tutorial | undefined
   let index = 0
   let skipped = 0
+  let replayThrough = -1
+  const history: { index: number; skipped: number; control: Control }[] = []
+  const decisions = new Map<number, boolean>()
   let previous: HTMLElement | null = null
   let host: HTMLElement
   let read = ''
@@ -62,8 +66,15 @@ export function createShowTell(options: Options): ShowTell {
   }
   const unread = () => !!releases.length && read !== releases[0].id
 
+  function clearHistory() {
+    history.length = 0
+    decisions.clear()
+    replayThrough = -1
+  }
+
   function present(next: View) {
     if (lifetime.signal.aborted) return
+    if (next.kind !== 'focus' && next.kind !== 'waiting' && next.kind !== 'unavailable') clearHistory()
     if (next.kind !== 'closed' && view?.kind === 'closed') {
       const active = document.activeElement
       previous = active instanceof HTMLElement && active !== host ? active : null
@@ -89,14 +100,14 @@ export function createShowTell(options: Options): ShowTell {
       .map((el) => describe(el))
   }
 
-  function find(target: Target): Control | undefined {
+  function find(target: Target, discover = controls): Control | undefined {
     if (typeof target === 'function') {
       const el = target()
       return el && visible(el)
-        ? (options.discover && controls().find((c) => c.element === el)) || describe(el)
+        ? (options.discover && discover().find((c) => c.element === el)) || describe(el)
         : undefined
     }
-    if (options.discover) return controls().find((c) => c.id === target)
+    if (options.discover) return discover().find((c) => c.id === target)
     const el = [...root.querySelectorAll<HTMLElement>('[data-show-tell]')].find(
       (el) => el.dataset.showTell === target && visible(el)
     )
@@ -146,33 +157,110 @@ export function createShowTell(options: Options): ShowTell {
     if (control) present({ kind: 'focus', control, advance: 'inspect', index: 0, total: 1 })
   }
 
-  let ready = false
-  function resolveStep(step: Step) {
-    if (!tour || !ready || view.kind !== 'waiting') return
-    const control = find(step.target)
-    if (!control) return
+  function targetFor(step: Step, discover = controls) {
+    const control = find(step.target, discover)
+    if (step.advance && step.advance !== 'next' && control?.element.matches(':disabled,[aria-disabled=true]'))
+      return
+    return control
+  }
+
+  function previousStep() {
+    while (history.length) {
+      const last = history.at(-1)!
+      if (visible(last.control.element)) return last
+      if (!tour?.steps[last.index].ifAvailable) decisions.set(last.index, true)
+      history.pop()
+    }
+  }
+
+  function goBack() {
+    if (!tour || view.kind !== 'focus' || view.advance !== 'next') return
+    const last = previousStep()
+    if (!last) return refresh()
+    history.pop()
+    replayThrough = Math.max(replayThrough, index)
+    index = last.index
+    skipped = last.skipped
+    focusStep(tour.steps[index], last.control)
+  }
+
+  const availability = new Map<number, boolean>()
+  function progress(steps: readonly Step[], probe = false) {
+    if (probe) availability.clear()
+    let total = steps.length - skipped
+    let provisional = false
+    let current = steps[index]
+    let elements: Control[] | undefined
+    const discover = () => (elements ??= controls())
+    for (let i = index + 1; i < steps.length; i++) {
+      const next = steps[i]
+      if ((current.advance ?? 'next') !== 'next' || next.prepare) {
+        provisional ||= steps.slice(i).some((step) => !!step.skip || step.ifAvailable)
+        break
+      }
+      if (next.skip && !decisions.has(i)) provisional = true
+      if (decisions.get(i)) {
+        total--
+        continue
+      }
+      if (next.ifAvailable) {
+        if (probe || typeof next.target === 'string') availability.set(i, !!targetFor(next, discover))
+        if (availability.get(i) === false) {
+          total--
+          continue
+        }
+      }
+      current = next
+    }
+    return { total, provisional }
+  }
+
+  function focusStep(step: Step, control: Control) {
+    if (!tour) return
     const el = control.element
     const advance = step.advance ?? 'next'
-    if (advance !== 'next' && el.matches(':disabled,[aria-disabled=true]')) return
     el.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
     present({
       kind: 'focus',
       control: step.text ? { ...control, explanation: step.text } : control,
+      question: tour.question,
+      canGoBack: !!previousStep(),
       advance,
       index: index - skipped,
-      total: tour.steps.length - skipped
+      ...progress(tour.steps, true)
     })
+  }
+
+  let ready = false
+  function resolveStep(step: Step, selected?: Control) {
+    if (!tour || !ready || view.kind !== 'waiting') return
+    const control = selected ?? targetFor(step)
+    if (control) focusStep(step, control)
+    else if (step.ifAvailable) {
+      index++
+      skipped++
+      enter()
+    }
   }
 
   function enter() {
     if (!tour || lifetime.signal.aborted) return
-    while (tour.steps[index]?.skip?.()) {
+    const { steps, question } = tour
+    let selected: Control | undefined
+    while (steps[index]) {
+      const step = steps[index]
+      if (step.skip && index > replayThrough) decisions.set(index, step.skip())
+      if (!decisions.get(index)) {
+        if (!step.ifAvailable || step.prepare) break
+        selected = targetFor(step)
+        if (selected) break
+      }
       index++
       skipped++
     }
-    const step = tour.steps[index]
+    const step = steps[index]
     if (!step) return close()
-    const question = tour.question
+    if (step.prepare || (step.advance ?? 'next') !== 'next') clearHistory()
     ready = false
     present({ kind: 'waiting', question })
     const { signal } = display
@@ -184,7 +272,7 @@ export function createShowTell(options: Options): ShowTell {
     function prepared() {
       if (signal.aborted) return
       ready = true
-      resolveStep(step)
+      resolveStep(step, selected)
     }
     try {
       const pending = step.prepare?.(signal)
@@ -196,6 +284,7 @@ export function createShowTell(options: Options): ShowTell {
   }
 
   function start(id: string) {
+    clearHistory()
     tour = available(controls()).get(id)
     if (!tour)
       return present({ kind: 'unavailable', question: tutorials.find((t) => t.id === id)?.question ?? id })
@@ -211,15 +300,29 @@ export function createShowTell(options: Options): ShowTell {
   }
 
   let advancing: AbortSignal | undefined
+  let activated: AbortSignal | undefined
   function refresh() {
     if (lifetime.signal.aborted) return
     if (view.kind === 'menu' || view.kind === 'inquiry') {
       const next = context(view.kind)
       if (!matches(view, next)) present(next)
     } else if (view.kind === 'waiting' && tour) resolveStep(tour.steps[index])
-    else if (view.kind === 'focus' && advancing !== display.signal && !visible(view.control.element)) {
-      if (tour) enter()
-      else close()
+    else if (view.kind === 'focus' && advancing !== display.signal) {
+      if (!visible(view.control.element)) {
+        if (!tour) return close()
+        if (activated === display.signal) {
+          const step = tour.steps[index]
+          const replacement = targetFor(step)
+          if (replacement) return focusStep(step, replacement)
+          if (view.index + 1 === view.total) return close()
+        }
+        enter()
+      } else if (tour && view.advance === 'next') {
+        const { total, provisional } = progress(tour.steps)
+        const canGoBack = !!previousStep()
+        if (total !== view.total || provisional !== view.provisional || canGoBack !== view.canGoBack)
+          present({ ...view, total, provisional, canGoBack })
+      }
     }
   }
 
@@ -242,8 +345,11 @@ export function createShowTell(options: Options): ShowTell {
       inspect,
       start,
       inquire: () => present(context('inquiry')),
+      previous: goBack,
       next: () => {
-        if (view.kind === 'focus' && view.advance === 'next') advance()
+        if (view.kind !== 'focus' || view.advance !== 'next') return
+        history.push({ index, skipped, control: view.control })
+        advance()
       },
       retry: () => (tour ? enter() : menu())
     }
@@ -285,14 +391,20 @@ export function createShowTell(options: Options): ShowTell {
       }
       return
     }
-    if (view.kind !== 'focus' || event.type !== view.advance || !path.includes(view.control.element)) return
+    if (view.kind !== 'focus' || !path.includes(view.control.element)) return
+    const manual = view.advance === 'next' && (event.type === 'click' || event.type === 'change')
+    if (!manual && event.type !== view.advance) return
     const { signal } = display
     if (advancing === signal) return
+    if (manual) activated = signal
     advancing = signal
     requestAnimationFrame(() => {
       if (!signal.aborted)
         requestAnimationFrame(() => {
-          if (!signal.aborted) advance()
+          if (signal.aborted) return
+          advancing = undefined
+          if (manual) refresh()
+          else advance()
         })
     })
   }
@@ -324,6 +436,7 @@ export function createShowTell(options: Options): ShowTell {
     setTheme,
     destroy() {
       lifetime.abort()
+      clearHistory()
       observer.disconnect()
       display.abort()
       renderer.abort()

@@ -1,5 +1,6 @@
 import { watchBounds, type Control, type Theme, type ThemeAPI, type View } from '@show-tell/core'
-import { anchor, lift, place } from './lift.js'
+import { lift, place } from './lift.js'
+import { anchor } from './spotlight.js'
 import { styles, reduced } from './styles.js'
 
 type Surfaces = {
@@ -25,7 +26,13 @@ const english = {
   next: 'Next',
   progress: (current: number, total: number) => `Step ${current} of ${total}`
 }
-export type Messages = typeof english
+const cues = {
+  click: 'To continue, tap the glowing control',
+  change: 'Select a new value',
+  noMatches: 'No matching topics',
+  step: (number: number) => `Step ${number}`
+}
+export type Messages = typeof english & Partial<typeof cues>
 export interface ThemeOptions {
   messages?: Partial<Messages>
   searchLabel?: string
@@ -57,12 +64,32 @@ function button(name: string, text: string, action: () => void, label?: string) 
   return el
 }
 
+function icon(path: string) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  svg.classList.add('glyph')
+  const line = document.createElementNS(svg.namespaceURI, 'path')
+  line.setAttribute('d', path)
+  svg.append(line)
+  return svg
+}
+
+function key() {
+  const glyph = node('span', 'key', '?')
+  glyph.setAttribute('aria-hidden', 'true')
+  return glyph
+}
+
 function panel(name: string, title: string, close: () => void, messages: Messages) {
   const container = node('section', 'panel ' + name)
   container.setAttribute('role', 'dialog')
   container.setAttribute('aria-label', title)
   const header = node('header')
-  header.append(node('h2', '', title), button('close', '×', close, messages.close))
+  if (name !== 'tip') header.append(key(), node('h2', '', title))
+  const dismiss = button('close', '', close, messages.close)
+  dismiss.append(icon('M6 6l12 12M6 18L18 6'))
+  header.append(dismiss)
   container.append(header)
   return container
 }
@@ -118,7 +145,13 @@ function inquiry(api: ThemeAPI, controls: Control[], signal: AbortSignal, messag
   return layer
 }
 
-function surface(view: View, api: ThemeAPI, signal: AbortSignal, messages: Messages, surfaces?: Surfaces) {
+function surface(
+  view: View,
+  api: ThemeAPI,
+  signal: AbortSignal,
+  messages: Required<Messages>,
+  surfaces?: Surfaces
+) {
   switch (view.kind) {
     case 'closed':
       if (surfaces?.closed) return surfaces.closed(view, api, signal)
@@ -136,8 +169,10 @@ function surface(view: View, api: ThemeAPI, signal: AbortSignal, messages: Messa
         )
         menu.append(inspect)
       }
+      const list = node('div', 'questions')
       for (const item of view.questions)
-        menu.append(button('question', item.question, () => api.start(item.id)))
+        list.append(button('question', item.question, () => api.start(item.id)))
+      menu.append(list)
       const news = button('news' + (view.unread ? ' unread' : ''), messages.news, api.news)
       news.insertAdjacentHTML(
         'afterbegin',
@@ -189,10 +224,46 @@ function surface(view: View, api: ThemeAPI, signal: AbortSignal, messages: Messa
       if (surfaces?.focus) return surfaces.focus(view, api, signal)
 
       const tip = panel('tip', view.control.label, api.close, messages)
-      if (view.total > 1) tip.append(node('small', '', messages.progress(view.index + 1, view.total)))
-      tip.append(node('p', '', view.control.explanation))
-      if (view.advance === 'next')
-        tip.append(button('primary', view.index === view.total - 1 ? messages.done : messages.next, api.next))
+      tip.dataset.advance = view.advance
+      const header = tip.querySelector('header')!
+      const home = button('home', '', api.menu, messages.backToHelp)
+      home.title = messages.backToHelp
+      home.append(key())
+      const multi = view.total > 1
+      const last = view.index === view.total - 1
+      const status = node('div', 'status')
+      if (multi) {
+        const track = node('div', 'track')
+        track.setAttribute('aria-hidden', 'true')
+        for (let i = 0; i < view.total; i++)
+          track.append(node('i', i < view.index ? 'past' : i === view.index ? 'current' : ''))
+        const count = view.provisional
+          ? messages.step(view.index + 1)
+          : messages.progress(view.index + 1, view.total)
+        if (view.provisional) track.classList.add('pending')
+        status.append(node('small', '', count), track)
+        if (view.question) status.title = view.question
+      } else status.append(node('small', '', view.advance === 'inspect' ? messages.inspect : messages.help))
+      header.prepend(home, status)
+      const title =
+        multi && view.question && view.control.label === view.control.question
+          ? view.question
+          : view.control.label
+      tip.append(node('h2', '', title), node('p', '', view.control.explanation))
+      const actions = node('div', 'actions')
+      if (view.canGoBack) actions.append(button('previous', messages.back, api.previous))
+      if (view.advance === 'next') {
+        const next = button('primary', last ? messages.done : messages.next, api.next)
+        next.append(icon(last ? 'M5 12l4 4L19 6' : 'M4 12h16m-7-7 7 7-7 7'))
+        actions.append(next)
+      } else if (view.advance !== 'inspect') {
+        const cue = node('div', 'cue', messages[view.advance])
+        cue.prepend(
+          icon(view.advance === 'click' ? 'M8 8l5 13 2-6 6-2zM5 5 3 3m8 1V1M4 11H1' : 'M5 9l7 7 7-7')
+        )
+        actions.append(cue)
+      }
+      if (actions.childElementCount) tip.append(actions)
       return tip
     }
   }
@@ -200,7 +271,7 @@ function surface(view: View, api: ThemeAPI, signal: AbortSignal, messages: Messa
 
 export function createTheme(options: ThemeOptions = {}): Theme {
   return (api) => {
-    const messages = { ...english, ...options.messages }
+    const messages = { ...english, ...cues, ...options.messages }
     api.host.addEventListener('click', (event) => event.stopPropagation(), { signal: api.signal })
     const root = api.host.attachShadow({ mode: 'open' })
     const style = node('style', '', styles + (options.css ?? '') + reduced)
@@ -231,7 +302,11 @@ export function createTheme(options: ThemeOptions = {}): Theme {
       { capture: true, signal: api.signal }
     )
     let opened = false
-    return (view, signal) => {
+    let filter = ''
+    let scroll = 0
+    function render(view: View, signal: AbortSignal) {
+      const previous = root.querySelector('.tip')?.getBoundingClientRect()
+      const aperture = root.querySelector('.anchor')?.getBoundingClientRect()
       syncLayer()
       const el = surface(view, api, signal, messages, options.surfaces)
       if (
@@ -246,18 +321,42 @@ export function createTheme(options: ThemeOptions = {}): Theme {
         search.setAttribute('aria-label', options.searchLabel)
         const normalize = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
         const items = el.querySelectorAll<HTMLElement>('.question')
-        search.oninput = () => {
-          const query = normalize(search.value.trim())
-          items.forEach((item) => (item.hidden = !normalize(item.textContent ?? '').includes(query)))
+        const field = node('label', 'field')
+        field.append(icon('M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zm-2 5 6 6'), search)
+        const list = el.querySelector<HTMLElement>('.questions')!
+        const empty = node('p', 'empty', messages.noMatches)
+        empty.setAttribute('role', 'status')
+        list.before(field)
+        list.append(empty)
+        function apply() {
+          filter = search.value
+          const query = normalize(filter.trim())
+          let count = 0
+          items.forEach((item) => {
+            item.hidden = !normalize(item.textContent ?? '').includes(query)
+            if (!item.hidden) count++
+          })
+          empty.hidden = count > 0
         }
-        items[0]?.before(search)
+        search.value = filter
+        search.oninput = apply
+        apply()
+        if (!empty.hidden && !root.activeElement?.matches('.search')) {
+          search.value = ''
+          apply()
+        }
       }
+      const oldList = root.querySelector('.questions')
+      if (oldList) scroll = oldList.scrollTop
+      const typing = root.activeElement?.matches('.search')
       const exiting = root.querySelector('.leaving')
       for (const child of Array.from(root.children)) {
         if (child !== style && child !== live) child.remove()
       }
       live.textContent = view.kind === 'focus' ? view.control.explanation : ''
       if (view.kind === 'closed') {
+        filter = ''
+        scroll = 0
         if (exiting) root.append(exiting)
         root.append(el)
         if (opened) el.focus({ preventScroll: true })
@@ -268,13 +367,29 @@ export function createTheme(options: ThemeOptions = {}): Theme {
       const real = focused && view.advance !== 'inspect' ? view.control.element : null
       if (focused) {
         el.classList.add('tip')
-        if (view.control.presentation === 'anchor') {
-          anchor(root, view.control.element, el, signal)
-        } else {
-          const veil = lift(root, view.control.element, el, view.advance === 'inspect', options, signal)
-          veil.onclick = api.close
+        const anchored = view.control.presentation === 'anchor'
+        const veil = anchored
+          ? anchor(root, view.control.element, el, signal, aperture)
+          : lift(root, view.control.element, el, view.advance === 'inspect', options, signal)
+        veil.onclick = api.close
+        if (previous && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          el.style.animation = 'none'
+          const next = el.getBoundingClientRect()
+          const dx = previous.left - next.left,
+            dy = previous.top - next.top
+          const scale = Math.min(1, 150 / Math.max(1, Math.hypot(dx, dy)))
+          el.animate(
+            [
+              { transform: `translate(${dx * scale}px,${dy * scale}px) scale(.95)`, opacity: 0.15 },
+              { transform: 'none', opacity: 1 }
+            ],
+            { duration: 310, easing: 'cubic-bezier(.18,.85,.25,1)' }
+          )
+          veil.style.animation = 'none'
         }
       } else root.append(el)
+      const list = el.querySelector('.questions')
+      if (list) list.scrollTop = scroll
       const tabStops = () => {
         const items = Array.from(
           root.querySelectorAll<HTMLElement>(
@@ -294,11 +409,19 @@ export function createTheme(options: ThemeOptions = {}): Theme {
       const first = real
         ? tabStops()[0]
         : (el.querySelector<HTMLElement>('.inspect,.question,.primary,.mark') ?? el.querySelector('button'))
-      first?.focus({ preventScroll: true })
+      const resume = typing ? el.querySelector<HTMLInputElement>('.search') : null
+      const reading =
+        view.kind === 'focus' &&
+        view.advance === 'next' &&
+        view.control.presentation === 'anchor' &&
+        !(real instanceof HTMLSelectElement)
+      const focus = resume ?? ((reading && el.querySelector<HTMLElement>('.primary')) || first)
+      focus?.focus({ preventScroll: true })
+      if (resume) resume.setSelectionRange(resume.value.length, resume.value.length)
       window.addEventListener(
         'keydown',
         (event) => {
-          if (event.key !== 'Tab') return
+          if (event.key !== 'Tab' || el.hidden) return
           const items = tabStops()
           if (!items.length) return
           const index = items.indexOf((root.activeElement ?? document.activeElement) as HTMLElement)
@@ -316,6 +439,13 @@ export function createTheme(options: ThemeOptions = {}): Theme {
           { capture: true, signal }
         )
       }
+    }
+    return (view, signal) => {
+      if (view.kind !== 'waiting' || options.surfaces?.waiting) return render(view, signal)
+      const old = root.querySelector<HTMLElement>('.panel')
+      if (old) old.inert = true
+      const timer = setTimeout(() => render(view, signal), 160)
+      signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
     }
   }
 }

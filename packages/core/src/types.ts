@@ -4,6 +4,7 @@ export interface Step {
   target: Target
   text?: string
   advance?: 'click' | 'next' | 'change'
+  ifAvailable?: boolean
   skip?: () => boolean
   prepare?: (signal: AbortSignal) => void | Promise<void>
 }
@@ -48,6 +49,9 @@ export type View =
   | {
       kind: 'focus'
       control: Control
+      question?: string
+      canGoBack?: boolean
+      provisional?: boolean
       advance: 'inspect' | 'click' | 'change' | 'next'
       index: number
       total: number
@@ -61,6 +65,7 @@ export interface ThemeAPI {
   inquire(): void
   inspect(element: HTMLElement): void
   start(id: string): void
+  previous(): void
   next(): void
   retry(): void
   close(): void

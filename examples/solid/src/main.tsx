@@ -289,6 +289,7 @@ function Garden() {
                 id="days"
                 aria-label="Watering interval"
                 data-show-tell="interval"
+                data-show-tell-presentation="anchor"
                 data-explain="The gap between watering and the next soil check."
                 value={interval()}
                 onChange={(e) => setIntervalDays(+e.currentTarget.value)}
