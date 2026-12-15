@@ -123,3 +123,45 @@ test('every theme loads on demand, lifts and releases the same Angular control',
   }
   expect(errors).toEqual([])
 })
+
+test('dismissing inquiry returns the heart icon without activating it', async ({ page }) => {
+  await launch(page, 'angular')
+  const heart = target(page, 'favorite')
+  await ui(page).locator('.inspect').click()
+  await ui(page).getByRole('button', { name: 'Favorite' }).click()
+  const result = await page.evaluate(async () => {
+    const root = document.querySelector('[data-show-tell-ui]')!.shadowRoot!
+    await Promise.all(
+      root
+        .querySelector('.face')!
+        .getAnimations()
+        .map((a) => a.finished)
+    )
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    const face = root.querySelector('.leaving .face')!
+    return { label: face.textContent, icon: face.querySelector('svg path')?.getAttribute('d') }
+  })
+  expect(result).toEqual({ label: '', icon: await heart.locator('svg path').getAttribute('d') })
+  await expect(heart).toHaveAttribute('aria-pressed', 'false')
+  await expect(ui(page).locator('.leaving')).toHaveCount(0)
+})
+
+test('inquiry leaves native disclosure and focus events alone', async ({ page }) => {
+  await launch(page, 'angular')
+  await page.locator('folio-app').evaluate((root) => {
+    const details = document.createElement('details')
+    details.dataset.explain = 'Expand details.'
+    details.setAttribute('aria-label', 'Print details')
+    details.innerHTML = '<summary>Details</summary>More information'
+    for (const event of ['beforetoggle', 'toggle', 'focusin', 'click']) {
+      details.addEventListener(event, () => (details.dataset.activated = event))
+    }
+    root.prepend(details)
+  })
+  await ui(page).locator('.inspect').click()
+  await ui(page).getByRole('button', { name: 'Print details' }).click()
+  await expect(ui(page).locator('.tip')).toContainText('Expand details.')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('details')).not.toHaveAttribute('open')
+  expect(await page.locator('details').getAttribute('data-activated')).toBeNull()
+})

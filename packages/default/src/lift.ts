@@ -14,7 +14,7 @@ export function place(el: HTMLElement, rect: DOMRect) {
 }
 
 let sequence = 0
-function promote(el: HTMLElement, inspect: boolean) {
+function promote(el: HTMLElement) {
   const before = el.getBoundingClientRect()
   const css = getComputedStyle(el)
   const slot = document.createElement('span')
@@ -47,7 +47,7 @@ function promote(el: HTMLElement, inspect: boolean) {
     border: css.border,
     padding: css.padding,
     'z-index': '2147483647',
-    'pointer-events': inspect ? 'none' : 'auto',
+    'pointer-events': 'auto',
     transition: 'none',
     'transform-origin': 'center',
     translate: 'none',
@@ -89,6 +89,73 @@ function promote(el: HTMLElement, inspect: boolean) {
   }
 }
 
+function visualOf(element: HTMLElement) {
+  function paint(source: Element): HTMLElement | SVGElement {
+    const svg =
+      source instanceof SVGElement && source.matches('svg,g,path,circle,ellipse,rect,line,polyline,polygon')
+    const copy = svg
+      ? (document.createElementNS('http://www.w3.org/2000/svg', source.localName) as SVGElement)
+      : document.createElement('span')
+    if (svg) {
+      for (const { name, value } of source.attributes) {
+        if (/^(viewBox|preserveAspectRatio|transform|d|points|r|rx|ry|cx|cy|[xy][12]?)$/.test(name))
+          copy.setAttribute(name, value)
+      }
+    }
+    const css = getComputedStyle(source)
+    for (const prop of [
+      'display',
+      'width',
+      'height',
+      'color',
+      'background-color',
+      'border',
+      'border-radius',
+      'padding',
+      'font',
+      'line-height',
+      'letter-spacing',
+      'text-transform',
+      'text-align',
+      'align-items',
+      'justify-content',
+      'gap',
+      'grid-template-columns',
+      'flex-direction',
+      'flex',
+      'fill',
+      'stroke',
+      'stroke-width',
+      'stroke-linecap',
+      'stroke-linejoin',
+      'opacity',
+      'overflow'
+    ]) {
+      copy.style.setProperty(prop, css.getPropertyValue(prop))
+    }
+    if (source instanceof HTMLSelectElement) copy.textContent = source.selectedOptions[0]?.text ?? ''
+    else if (source instanceof HTMLDetailsElement && !source.open)
+      copy.textContent = source.querySelector('summary')?.textContent ?? ''
+    else
+      for (const child of source.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) copy.append(child.textContent ?? '')
+        else if (child instanceof Element && !child.matches('script,style,template'))
+          copy.append(paint(child))
+      }
+    return copy
+  }
+  const visual = paint(element)
+  Object.assign(visual.style, {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    translate: '-50% -50%',
+    scale: 'var(--magnification)',
+    pointerEvents: 'none'
+  })
+  return visual
+}
+
 export function lift(
   root: ShadowRoot,
   el: HTMLElement,
@@ -123,7 +190,13 @@ export function lift(
       parent = parent.parentElement
     face.style.backgroundColor = parent ? getComputedStyle(parent).backgroundColor : 'Canvas'
   }
-  const { slot, rule, restore } = promote(el, inspect)
+  const promoted = inspect ? null : promote(el)
+  const slot = promoted?.slot ?? el
+  const rule = promoted?.rule
+  if (inspect) {
+    stage.inert = true
+    face.append(visualOf(el))
+  }
   let scale = 1
   function layout() {
     const rect = slot.getBoundingClientRect()
@@ -142,6 +215,7 @@ export function lift(
       Math.max(50, h - ph - margin - 60) / eh,
       Math.max(240, ew) / ew
     )
+    stage.style.setProperty('--magnification', String(scale))
     const width = ew * scale,
       height = eh * scale
     const ox = rect.left + rect.width / 2,
@@ -172,11 +246,12 @@ export function lift(
     const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius)
     stage.style.setProperty('--radius', px(radius * scale + 5))
     path.setAttribute('d', `M${rect.left} ${oy}H${rect.right}L${x + width / 2} ${y}H${x - width / 2}Z`)
-    rule.setProperty('left', px(x - ew / 2), 'important')
-    rule.setProperty('top', px(y - eh / 2), 'important')
+    rule?.setProperty('left', px(x - ew / 2), 'important')
+    rule?.setProperty('top', px(y - eh / 2), 'important')
     sync()
   }
   function sync() {
+    if (!rule) return
     const transform = getComputedStyle(face).transform
     const value = (transform === 'none' ? '' : transform + ' ') + `scale(${scale})`
     if (rule.transform !== value) rule.setProperty('transform', value, 'important')
@@ -205,32 +280,18 @@ export function lift(
     sync()
     if (!reduce.matches && performance.now() - start < duration + 60) frame = requestAnimationFrame(follow)
   }
-  follow()
+  if (promoted) follow()
   signal.addEventListener(
     'abort',
     () => {
       cancelAnimationFrame(frame)
       ro.disconnect()
       if (!reduce.matches && el.isConnected) {
-        const copy = document.createElement('span')
-        const css = getComputedStyle(el)
-        Object.assign(copy.style, {
-          position: 'absolute',
-          inset: '4px',
-          display: 'grid',
-          placeItems: 'center',
-          color: css.color,
-          background: css.backgroundColor,
-          borderRadius: css.borderRadius,
-          font: css.font,
-          fontSize: px(parseFloat(css.fontSize) * scale),
-          overflow: 'hidden',
-          whiteSpace: 'nowrap'
-        })
-        copy.textContent = el.innerText.trim() || el.getAttribute('aria-label')
-        face.append(copy)
+        stage.inert = true
+        stage.style.setProperty('--depart', getComputedStyle(face).transform)
+        if (promoted) face.append(visualOf(el))
       }
-      restore()
+      promoted?.restore()
       if (reduce.matches || !el.isConnected) return
       stage.classList.add('leaving')
       stage.style.pointerEvents = 'none'

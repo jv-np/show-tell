@@ -59,7 +59,7 @@ article p,.tip p{margin:4px 0}
   74%{transform:translateY(4px) rotateY(12deg) rotateZ(3deg) scale(.95)}
   to{transform:perspective(600px) rotateX(var(--pitch,10deg)) rotateY(var(--yaw,-11deg)) rotateZ(-3deg)}
 }
-@keyframes land{to{transform:translate(var(--dx),var(--dy)) scale(var(--ratio));opacity:0}}
+@keyframes land{from{transform:var(--depart)}to{transform:translate(var(--dx),var(--dy)) scale(var(--ratio));opacity:0}}
 `
 
 export const reduced = `
