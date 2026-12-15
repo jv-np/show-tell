@@ -1,6 +1,7 @@
 import { watchBounds } from '@show-tell/core'
 import type { ThemeOptions } from './index.js'
 import { createStage, place } from './lift.js'
+import { surfaceOf } from './geometry.js'
 import { visualOf } from './visual.js'
 
 const clamp = (n: number, max: number) => Math.max(12, Math.min(n, max - 12))
@@ -29,7 +30,8 @@ export function anchor(
   const pointer = document.createElement('div')
   pointer.className = 'pointer'
   root.append(veil, frame, pointer, panel)
-  const { stage, face, reduce, position } = createStage(element, options)
+  const source = surfaceOf(element)
+  const { stage, face, reduce, position } = createStage(source, options)
   function settle() {
     stage.remove()
     frame.classList.remove('lifting')
@@ -37,7 +39,7 @@ export function anchor(
   if (!reduce.matches) {
     stage.classList.add('docking')
     stage.inert = true
-    face.append(visualOf(element))
+    face.append(visualOf(source))
     frame.classList.add('lifting')
     frame.after(stage)
     for (const event of ['pointerdown', 'keydown', 'input']) {
@@ -45,7 +47,7 @@ export function anchor(
     }
   }
   function align() {
-    const rect = element.getBoundingClientRect()
+    const rect = source.getBoundingClientRect()
     const w = innerWidth,
       h = innerHeight
     const cx = rect.x + rect.width / 2,
@@ -113,7 +115,7 @@ export function anchor(
     else align()
   }
 
-  watchBounds(element, signal, align)
+  watchBounds(source, signal, align)
   element.addEventListener('focusin', align, { signal })
   const observer = new MutationObserver(popup)
   observer.observe(element, { attributes: true, attributeFilter: ['aria-expanded'], subtree: true })

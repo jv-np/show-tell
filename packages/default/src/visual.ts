@@ -2,7 +2,7 @@ const properties = `
   display box-sizing width height margin padding vertical-align overflow opacity clip clip-path
   object-fit object-position
   border-top border-right border-bottom border-left border-radius box-shadow background-color color
-  font-family font-size font-style font-weight font-stretch font-variant font-variation-settings line-height
+  font-family font-size font-style font-weight font-stretch font-variant font-feature-settings font-variation-settings font-kerning line-height
   letter-spacing word-spacing white-space overflow-wrap word-break text-overflow text-transform text-align
   text-decoration text-shadow direction
   flex-flow flex order gap place-items place-content place-self
@@ -52,6 +52,32 @@ function inputText(input: HTMLInputElement) {
   }
 }
 
+function style(copy: HTMLElement | SVGElement, css: CSSStyleDeclaration, root = false) {
+  for (const prop of properties) {
+    const value = css.getPropertyValue(prop)
+    if (value && !value.includes('url(')) copy.style.setProperty(prop, value)
+  }
+  if (root) return
+  if (css.position === 'absolute' || css.position === 'relative') {
+    copy.style.position = css.position
+    copy.style.inset = css.inset
+  }
+  copy.style.transform = css.transform
+  copy.style.transformOrigin = css.transformOrigin
+}
+
+function generated(source: Element, side: '::before' | '::after', parent: HTMLElement | SVGElement) {
+  const css = getComputedStyle(source, side)
+  if (css.display === 'none' || css.visibility !== 'visible' || css.opacity === '0') return
+  const text = css.content.match(/^("(?:[^"\\]|\\.)+")(?:\s*\/.*)?$/s)
+  if (!text) return
+  const glyph = document.createElement('span')
+  style(glyph, css)
+  glyph.className = 'generated'
+  glyph.style.setProperty('--glyph', text[1])
+  parent.append(glyph)
+}
+
 export function visualOf(element: HTMLElement): HTMLElement | SVGElement {
   function paint(source: Element): HTMLElement | SVGElement | undefined {
     if (source.matches('script,style,template,iframe,object,noscript,[hidden],input[type=hidden]')) return
@@ -65,18 +91,7 @@ export function visualOf(element: HTMLElement): HTMLElement | SVGElement {
       return
     const copy = surface(source)
     if (!copy) return
-    for (const prop of properties) {
-      const value = css.getPropertyValue(prop)
-      if (value && !value.includes('url(')) copy.style.setProperty(prop, value)
-    }
-    if (source !== element) {
-      if (css.position === 'absolute' || css.position === 'relative') {
-        copy.style.position = css.position
-        copy.style.inset = css.inset
-      }
-      copy.style.transform = css.transform
-      copy.style.transformOrigin = css.transformOrigin
-    }
+    style(copy, css, source === element)
     if (copy instanceof HTMLCanvasElement) return copy
     if (source instanceof HTMLInputElement || source instanceof HTMLSelectElement) {
       copy.style.display = css.display.startsWith('inline') ? 'inline-flex' : 'flex'
@@ -90,6 +105,7 @@ export function visualOf(element: HTMLElement): HTMLElement | SVGElement {
           : Array.from(source.selectedOptions, (option) => option.label).join(', ')
     } else if (source instanceof HTMLTextAreaElement) copy.textContent = source.value || source.placeholder
     else {
+      if (source instanceof HTMLElement) generated(source, '::before', copy)
       const closed = source instanceof HTMLDetailsElement && !source.open
       const children = closed ? source.querySelectorAll(':scope > summary:first-of-type') : source.childNodes
       for (const child of children) {
@@ -99,6 +115,7 @@ export function visualOf(element: HTMLElement): HTMLElement | SVGElement {
           if (painted) copy.append(painted)
         }
       }
+      if (source instanceof HTMLElement) generated(source, '::after', copy)
     }
     return copy
   }

@@ -361,3 +361,87 @@ test('a large inspection fits the viewport at peak lift and on resize', async ({
   await page.keyboard.press('Escape')
   await expect(face).toHaveCount(0)
 })
+
+test('inspection preserves generated glyphs without activating the control', async ({ page }) => {
+  await page.setContent(`<style>
+    i::before { content:attr(data-icon); font-family:monospace; font-feature-settings:'liga' }
+    i::after { content:'★' / ''; color:tomato }
+  </style>
+  <button aria-label="Tools" data-explain="More tools" onclick="this.hidden=true">
+    <i aria-hidden="true" data-icon="⋮"></i>
+  </button>`)
+  await loadShowTell(page)
+  await page.evaluate('ST.showTell()')
+  const ui = page.locator('[data-show-tell-ui]')
+  await ui.locator('.launcher').click()
+  await ui.locator('.inspect').click()
+  await ui.getByRole('button', { name: 'Tools' }).click()
+  const glyphs = ui.locator('.face .generated')
+  await expect(glyphs).toHaveCount(2)
+  const painted = await glyphs.evaluateAll((nodes) =>
+    nodes.map((node) => getComputedStyle(node, '::before').content)
+  )
+  expect(painted).toEqual(['"⋮"', '"★"'])
+  await expect(glyphs.first()).toHaveCSS('font-feature-settings', '"liga"')
+  await expect(glyphs.last()).toHaveCSS('color', 'rgb(255, 99, 71)')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Tools' })).toBeVisible()
+})
+
+test('a nested selector keeps its entire surface and a short label gets room', async ({ page }) => {
+  await page.setContent(`<main style="margin:50px;width:360px;padding:20px;background:#24324a;color:white" data-explain="Group">
+    <div data-explain="Print identifier" style="margin-bottom:25px">A123</div>
+    <span data-explain="Choose a size" aria-label="Format"><button style="height:44px;width:100%">Print sizes</button></span>
+  </main>`)
+  await loadShowTell(page)
+  await page.evaluate('ST.showTell()')
+  const ui = page.locator('[data-show-tell-ui]')
+  await ui.locator('.launcher').click()
+  await ui.locator('.inspect').click()
+  const label = ui.getByRole('button', { name: 'A123', exact: true })
+  const rim = (await label.locator('.rim').boundingBox())!
+  const text = await page.locator('main div').evaluate((el) => {
+    const r = document.createRange()
+    r.selectNodeContents(el)
+    return r.getBoundingClientRect().toJSON()
+  })
+  expect(rim.x).toBeLessThan(text.x)
+  expect(rim.width).toBeGreaterThan(text.width)
+  expect(rim.width).toBeLessThan(text.width + 20)
+  const area = (await page.locator('main button').boundingBox())!
+  expect(await ui.getByRole('button', { name: 'Format' }).boundingBox()).toEqual(area)
+  await page.mouse.move(area.x + 25, area.y - 10)
+  await page.mouse.click(area.x + 25, area.y + 2)
+  await expect(ui.locator('.tip')).toContainText('Choose a size')
+  await expect(ui.locator('.face')).toContainText('Print sizes')
+})
+
+test('inquiry follows the visible rows under a sticky footer and inside a scroller', async ({ page }) => {
+  await page.setContent(`<style>
+    body{margin:0}
+    main {height:120px;overflow:auto}
+    main button,footer{display:block;height:40px;width:160px}
+    footer{position:sticky;bottom:0;background:white}
+  </style>
+  <main>
+    <button data-explain="First">One</button><button data-explain="Second">Two</button>
+    <button data-explain="Third">Three</button><button data-explain="Fourth">Four</button>
+    <footer>Navigation</footer>
+  </main>
+  <button style="opacity:0" data-explain="Invisible">Five</button>`)
+  await loadShowTell(page)
+  await page.evaluate('ST.showTell()')
+  const ui = page.locator('[data-show-tell-ui]')
+  await ui.locator('.launcher').click()
+  await ui.locator('.inspect').click()
+  const names = () =>
+    ui.locator('.mark').evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label')))
+  await expect.poll(names).toEqual(['One', 'Two'])
+  await page.mouse.move(40, 55)
+  await page.mouse.wheel(0, 80)
+  await expect.poll(names).toEqual(['Three', 'Four'])
+  await page.locator('footer').evaluate((el) => (el.style.display = 'none'))
+  await expect.poll(names).toEqual(['Two', 'Three', 'Four'])
+  await page.mouse.wheel(0, -80)
+  await expect.poll(names).toEqual(['One', 'Two', 'Three'])
+})

@@ -1,4 +1,5 @@
 import { watchBounds } from '@show-tell/core'
+import { surfaceOf, labelBounds } from './geometry.js'
 import { visualOf } from './visual.js'
 import type { ThemeOptions } from './index.js'
 
@@ -137,10 +138,17 @@ export function createStage(el: HTMLElement, options: ThemeOptions) {
   const duration = options.duration ?? 780
   stage.style.setProperty('--duration', duration + 'ms')
   if (getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)') {
-    let parent = el.parentElement
-    while (parent && getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)')
-      parent = parent.parentElement
-    face.style.backgroundColor = parent ? getComputedStyle(parent).backgroundColor : 'Canvas'
+    const layers: string[] = []
+    face.style.backgroundColor = 'Canvas'
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      const color = getComputedStyle(parent).backgroundColor
+      if (color.startsWith('rgb(')) {
+        face.style.backgroundColor = color
+        break
+      }
+      if (color !== 'rgba(0, 0, 0, 0)') layers.push(`linear-gradient(${color},${color})`)
+    }
+    face.style.backgroundImage = layers.join(',')
   }
   function position(origin: DOMRect, destination: DOMRect, scale: number, card: DOMRect) {
     const { width, height } = destination
@@ -189,7 +197,8 @@ export function lift(
   veil.className = 'veil'
   const socket = document.createElement('div')
   socket.className = 'socket'
-  const { stage, face, reduce, duration, position } = createStage(el, options)
+  const source = inspect ? surfaceOf(el) : el
+  const { stage, face, reduce, duration, position } = createStage(source, options)
   const beam = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   beam.classList.add('beam')
   beam.innerHTML =
@@ -198,14 +207,16 @@ export function lift(
   root.append(veil, socket, stage, panel)
   if (!options.scene) veil.append(beam)
   const promoted = inspect ? null : promote(el)
-  const slot = promoted?.slot ?? el
+  const slot = promoted?.slot ?? source
   const rule = promoted?.rule
   stage.inert = inspect
   let scale = 1
   let paintedWidth = 0,
     paintedHeight = 0
   function layout() {
-    const rect = slot.getBoundingClientRect()
+    const box = slot.getBoundingClientRect()
+    const label = inspect ? labelBounds(source, box)?.frame : undefined
+    const rect = label ?? box
     if (!rect.width || !rect.height) return
     const w = innerWidth,
       h = innerHeight
@@ -213,10 +224,19 @@ export function lift(
     panel.style.maxHeight = px(Math.max(90, h * 0.46))
     const ph = panel.offsetHeight,
       pw = panel.offsetWidth
-    const ew = el.offsetWidth || rect.width,
-      eh = el.offsetHeight || rect.height
+    const ew = label ? rect.width : source.offsetWidth || rect.width,
+      eh = label ? rect.height : source.offsetHeight || rect.height
     if (inspect && (paintedWidth !== ew || paintedHeight !== eh)) {
-      face.replaceChildren(visualOf(el))
+      const visual = visualOf(source)
+      if (label)
+        Object.assign(visual.style, {
+          width: px(ew),
+          height: px(eh),
+          display: 'grid',
+          placeItems: 'center',
+          whiteSpace: 'nowrap'
+        })
+      face.replaceChildren(visual)
       paintedWidth = ew
       paintedHeight = eh
     }

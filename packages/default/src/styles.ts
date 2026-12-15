@@ -99,6 +99,7 @@ small{font-size:12px}
   box-shadow:0 0 0 2px white,0 2px 0 2px #d6cbff,0 5px 0 2px #a28af7,0 8px 0 1px #6442cb,0 20px 35px #16094293,0 0 52px #926aff;
   animation:lift var(--duration) both
 }
+.generated:before{content:var(--glyph)}
 .stage.pressed .face{filter:brightness(.9)}
 .stage.leaving .face{animation:land 280ms both}
 .beam{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;animation:appear .5s}
@@ -145,8 +146,7 @@ small{font-size:12px}
 @keyframes float-in{from{opacity:0;transform:perspective(600px) rotateX(-14deg) translateY(14px) scale(.96)}}
 .inquiry{inset:0;position:fixed;pointer-events:auto;cursor:help}
 button.mark{padding:0;border-radius:0;background:transparent;transform:none;transition:none;cursor:help;touch-action:pan-y}
-.mark.active{z-index:1}
-.rim{position:absolute;inset:0;pointer-events:none;border-radius:12px;outline:2px solid var(--accent);opacity:.58;box-shadow:0 0 0 3px #977fff24;transition:opacity .14s,box-shadow .2s,translate .25s}
+.rim{position:absolute;inset:0;pointer-events:none;border-radius:var(--radius,12px);outline:2px solid var(--accent);opacity:.58;box-shadow:0 0 0 3px #977fff24;transition:opacity .14s,box-shadow .2s,translate .25s}
 .mark:focus-visible .rim{opacity:1}
 .rim:before{content:'';position:absolute;inset:-1px;box-shadow:0 0 0 1px var(--accent);border-radius:inherit;animation:ping 2s var(--delay) ease-out infinite}
 .mark.active .rim{

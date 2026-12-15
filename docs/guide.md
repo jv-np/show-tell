@@ -57,7 +57,9 @@ const help = showTell({
 
 ### Guide a form
 
-Inquiry always lifts a read-only preview. Its hover effects follow the pointer on a separate surface, so the area you can select stays aligned with the original control as it moves or resizes.
+Inquiry always lifts a read-only preview. Its hover effects follow the pointer on a separate surface, so the area you can select stays aligned with the original control as it moves or resizes. Marks fit the painted label or the taller control inside an inline wrapper. A nested control remains selectable when you move the pointer over its parent.
+
+The default theme checks the visible part of each target against the page beneath the help layer. Scroll a list under a sticky header or footer and the marks disappear as the controls are covered. Wheel input follows the scrollable panel under the pointer. Guided steps can still bring offscreen controls into view.
 
 During a walkthrough, a standalone action stays lifted and accepts the original click. Editors, groups containing interactive controls, and controls in tables, menus or tab lists lift briefly and settle in place. You can start typing or clicking immediately. The animation yields to that input. Opening a combobox hides the guide until the popup closes.
 
@@ -135,4 +137,4 @@ Provide a way to call `api.close()`, restore focus, support keyboard and touch, 
 
 Run `npx playwright install chromium --only-shell` once, then `npm test`. The suite builds the packages and sites, exercises them in Chromium, and installs the release archive in a temporary consumer outside the workspace. Set `CHROMIUM_PATH` to use an existing executable.
 
-The examples target modern browsers. The default theme paints inert previews from text, form state, basic SVG shapes, loaded images and canvases. Passwords are masked. Closed shadow trees, embedded documents, pseudo-elements, CSS background images and external SVG references may need a custom preview. A guided lift uses the Popover API to keep the real control in its framework tree, with a temporary layout placeholder. Without native popovers, fixed positioning can be clipped by ancestors. Attribute discovery searches the supplied root's light DOM. The core does not navigate across full document reloads or discover controls inside nested shadow roots or iframes. Test custom overlays and heavily styled controls in the application that owns them.
+The examples target modern browsers. The default theme paints inert previews from text, form state, basic SVG shapes, loaded images and canvases. It preserves generated text and icon-font glyphs from `::before` and `::after`, including ligatures. Passwords are masked. Closed shadow trees, embedded documents, CSS background images, non-text generated content and external SVG references may need a custom preview. A guided lift uses the Popover API to keep the real control in its framework tree, with a temporary layout placeholder. Without native popovers, fixed positioning can be clipped by ancestors. Attribute discovery searches the supplied root's light DOM. The core does not navigate across full document reloads or discover controls inside nested shadow roots or iframes. Test custom overlays and heavily styled controls in the application that owns them.

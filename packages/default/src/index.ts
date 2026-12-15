@@ -1,4 +1,5 @@
-import { watchBounds, type Control, type Theme, type ThemeAPI, type View } from '@show-tell/core'
+import type { Control, Theme, ThemeAPI, View } from '@show-tell/core'
+import { exposed, labelBounds, scrollPanel, surfaceOf } from './geometry.js'
 import { lift, place } from './lift.js'
 import { anchor } from './spotlight.js'
 import { styles, reduced } from './styles.js'
@@ -98,17 +99,12 @@ function inquiry(api: ThemeAPI, controls: Control[], signal: AbortSignal, messag
   const layer = node('div', 'inquiry')
   const hint = node('div', 'panel hint')
   hint.append(node('span', '', messages.pick), button('close', '×', api.close, messages.cancel))
-  controls.forEach(({ element, label }, i) => {
+  const marks = controls.map(({ element, label }, i) => {
     const mark = button('mark', '', () => api.inspect(element), label)
     const rim = node('span', 'rim')
     rim.setAttribute('aria-hidden', 'true')
     mark.append(rim)
     mark.style.setProperty('--delay', i * 0.12 + 's')
-    watchBounds(element, signal, (rect) => {
-      place(mark, rect)
-      const extent = Math.max(rect.width, rect.height)
-      mark.style.setProperty('--tilt', String(Math.min(1, (120 / extent) ** 2)))
-    })
     const activate = () => {
       layer.querySelector('.active')?.classList.remove('active')
       mark.classList.add('active')
@@ -127,24 +123,80 @@ function inquiry(api: ThemeAPI, controls: Control[], signal: AbortSignal, messag
       mark.style.setProperty('--rx', (0.5 - y) * 22 + 'deg')
       mark.style.setProperty('--ry', (x - 0.5) * 27 + 'deg')
     }
-    layer.append(mark)
+    return { element, mark, rim }
   })
-  function position() {
-    let bottomBusy = false
-    controls.forEach(({ element }) => {
-      const rect = element.getBoundingClientRect()
 
-      if (rect.bottom > innerHeight - 85 && rect.top < innerHeight) bottomBusy = true
-    })
-    hint.classList.toggle('top', bottomBusy)
+  let dirty = true
+  let boxes: HTMLElement[] = []
+  let last: DOMRect[] = []
+  let frame: number
+  const invalidate = () => {
+    dirty = true
   }
-  const ro = new ResizeObserver(position)
-  controls.forEach((c) => ro.observe(c.element))
-  signal.addEventListener('abort', () => ro.disconnect(), { once: true })
-  window.addEventListener('scroll', position, { capture: true, signal })
-  window.addEventListener('resize', position, { signal })
-  position()
+  function position() {
+    if (dirty) boxes = marks.map(({ element }) => surfaceOf(element))
+    const bounds = boxes.map((box) => box.getBoundingClientRect())
+    if (
+      dirty ||
+      bounds.some((rect, i) => {
+        const old = last[i]
+        return rect.x !== old.x || rect.y !== old.y || rect.width !== old.width || rect.height !== old.height
+      })
+    ) {
+      dirty = false
+      last = bounds
+      const visible = boxes.map((box, i) => {
+        const rect = bounds[i]
+        if (rect.bottom <= 0 || rect.top >= innerHeight) return
+        const label = labelBounds(box, rect)
+        if (!exposed(box, label?.text ?? rect, api.host)) return
+        return { rect, label: label?.frame, radius: getComputedStyle(box).borderRadius }
+      })
+      let next: HTMLElement = hint
+      for (let i = marks.length - 1; i >= 0; i--) {
+        const { mark, rim } = marks[i]
+        const item = visible[i]
+        if (!item) {
+          mark.classList.remove('active')
+          mark.remove()
+          continue
+        }
+        if (!mark.parentNode) layer.insertBefore(mark, next)
+        next = mark
+        const { rect, label, radius } = item
+        place(mark, rect)
+        const extent = Math.max(rect.width, rect.height)
+        mark.style.setProperty('--tilt', String(Math.min(1, (120 / extent) ** 2)))
+        if (label) place(rim, new DOMRect(label.x - rect.x, label.y - rect.y, label.width, label.height))
+        else rim.removeAttribute('style')
+        rim.style.setProperty('--radius', label ? '7px' : radius === '0px' ? '10px' : radius)
+      }
+      const middle = visible.filter(
+        (item) => item && item.rect.left < innerWidth / 2 + 160 && item.rect.right > innerWidth / 2 - 160
+      )
+      hint.classList.toggle(
+        'top',
+        middle.some((item) => item && item.rect.bottom > innerHeight - 85) &&
+          !middle.some((item) => item && item.rect.top < 85)
+      )
+    }
+    frame = requestAnimationFrame(position)
+  }
+  const observer = new MutationObserver(invalidate)
+  observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })
+  signal.addEventListener(
+    'abort',
+    () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    },
+    { once: true }
+  )
+  for (const type of ['resize', 'scroll', 'transitionend', 'animationend'])
+    window.addEventListener(type, invalidate, { capture: true, signal })
   layer.append(hint)
+  position()
+  layer.onwheel = (event) => scrollPanel(api.host, event)
   layer.onclick = (e) => {
     if (e.target === layer) api.close()
   }
@@ -425,7 +477,8 @@ export function createTheme(options: ThemeOptions = {}): Theme {
       }
       const first = real
         ? tabStops()[0]
-        : (el.querySelector<HTMLElement>('.inspect,.question,.primary,.mark') ?? el.querySelector('button'))
+        : (el.querySelector<HTMLElement>('.inspect,.question,.primary,.mark') ??
+          el.querySelector('button:not([hidden])'))
       const resume = typing ? el.querySelector<HTMLInputElement>('.search') : null
       const reading =
         view.kind === 'focus' && view.advance === 'next' && anchored && !(real instanceof HTMLSelectElement)

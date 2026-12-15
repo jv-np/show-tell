@@ -7,8 +7,8 @@
     "dev": "vite --port 5174"
   },
   "dependencies": {
-    "show-tell": "0.2.1",
-    "@show-tell/themes": "0.2.1",
+    "show-tell": "0.2.2",
+    "@show-tell/themes": "0.2.2",
     "solid-js": "^1.9.0"
   },
   "devDependencies": {
