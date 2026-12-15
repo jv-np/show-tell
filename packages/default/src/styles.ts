@@ -1,11 +1,12 @@
 export const styles = `
 :host{
-  all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;
+  all:initial;position:fixed;margin:0;padding:0;border:0;background:transparent;overflow:visible;width:auto;height:auto;inset:0;z-index:2147483647;pointer-events:none;
   --accent:#6141df;--contrast:white;--sheet:#fff;--ink:#211e2d;--corner:20px;
   --shadow:0 14px 58px #15102733,0 2px 9px #15102717;
   --pad:max(16px,env(safe-area-inset-bottom));color:var(--ink);
   font:15px/1.45 system-ui,sans-serif;text-align:left;color-scheme:light;
 }
+:host::backdrop{background:none;pointer-events:none}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 .search{width:100%;margin:6px 0;padding:10px 12px;border-radius:11px;font:inherit;color:inherit;background:var(--sheet);border:1px solid #9699a977;outline-color:var(--accent)}

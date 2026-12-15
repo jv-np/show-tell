@@ -289,9 +289,12 @@ export function createShowTell(options: Options): ShowTell {
     const { signal } = display
     if (advancing === signal) return
     advancing = signal
-    setTimeout(() => {
-      if (!signal.aborted) advance()
-    }, 0)
+    requestAnimationFrame(() => {
+      if (!signal.aborted)
+        requestAnimationFrame(() => {
+          if (!signal.aborted) advance()
+        })
+    })
   }
 
   for (const type of [

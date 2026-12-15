@@ -96,3 +96,42 @@ test('installed packages support independent rendering, cancellation and live wa
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('help stays above a host popover and follows controls mounted during the next frame', async ({
+  page
+}) => {
+  const dist = await build({
+    configFile: false,
+    logLevel: 'error',
+    build: { write: false, lib: { entry: 'packages/show-tell/dist/index.js', name: 'ST', formats: ['iife'] } }
+  })
+  const result = Array.isArray(dist) ? dist[0] : dist
+  if (!('output' in result)) throw new Error('Expected an in-memory library build')
+  await page.setContent(
+    '<button id="open" data-show-tell="open">Options</button><div id="overlay" popover="manual" style="inset:0;width:100vw;height:100vh;padding:0;margin:0"><section></section></div>'
+  )
+  await page.addScriptTag({ content: result.output[0].code })
+  await page.evaluate(`
+    const overlay=document.querySelector('#overlay')
+    document.querySelector('#open').onclick=()=>{
+      requestAnimationFrame(()=>{
+        overlay.showPopover()
+        overlay.querySelector('section').innerHTML='<input data-show-tell="name" placeholder="Name">'
+      })
+    }
+    ST.showTell({
+      discover:()=>[...document.querySelectorAll('[data-show-tell]')].map(element=>({
+        element,id:element.dataset.showTell,label:element.id||element.placeholder,
+        presentation:'anchor',explanation:'Choose an option',question:element.id?'How do I choose?':undefined,
+        steps:[{target:'open',advance:'click'},{target:'name',skip:()=>!document.querySelector('input')}]
+      })),
+      theme:ST.createTheme({messages:{done:'OK'}})
+    })
+  `)
+  await page.locator('.launcher').click()
+  await page.locator('.question').click()
+  await page.locator('#open').click()
+  await page.getByRole('button', { name: 'OK' }).click({ timeout: 3000 })
+  await expect(page.locator('.tip')).toHaveCount(0)
+  await expect(page.locator('#overlay')).toBeVisible()
+})

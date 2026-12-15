@@ -201,6 +201,7 @@ function surface(view: View, api: ThemeAPI, signal: AbortSignal, messages: Messa
 export function createTheme(options: ThemeOptions = {}): Theme {
   return (api) => {
     const messages = { ...english, ...options.messages }
+    api.host.addEventListener('click', (event) => event.stopPropagation(), { signal: api.signal })
     const root = api.host.attachShadow({ mode: 'open' })
     const style = node('style', '', styles + (options.css ?? '') + reduced)
     const live = node('span', 'announce')
@@ -209,6 +210,13 @@ export function createTheme(options: ThemeOptions = {}): Theme {
     root.append(style, live)
     let opened = false
     return (view, signal) => {
+      if (typeof api.host.showPopover === 'function') {
+        if (api.host.matches(':popover-open')) api.host.hidePopover()
+        if (document.querySelector(':popover-open')) {
+          api.host.popover = 'manual'
+          api.host.showPopover()
+        } else api.host.removeAttribute('popover')
+      }
       const el = surface(view, api, signal, messages, options.surfaces)
       if (
         view.kind === 'menu' &&

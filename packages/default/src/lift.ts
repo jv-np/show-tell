@@ -133,6 +133,12 @@ function visualOf(element: HTMLElement) {
     ]) {
       copy.style.setProperty(prop, css.getPropertyValue(prop))
     }
+    if (source instanceof HTMLImageElement && source.complete && source.naturalWidth && source.currentSrc) {
+      copy.style.display = 'inline-block'
+      copy.style.backgroundImage = `url(${JSON.stringify(source.currentSrc)})`
+      copy.style.backgroundSize = 'contain'
+      copy.style.backgroundRepeat = 'no-repeat'
+    }
     if (source instanceof HTMLSelectElement) copy.textContent = source.selectedOptions[0]?.text ?? ''
     else if (source instanceof HTMLDetailsElement && !source.open)
       copy.textContent = source.querySelector('summary')?.textContent ?? ''
