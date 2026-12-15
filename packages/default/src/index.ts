@@ -208,15 +208,31 @@ export function createTheme(options: ThemeOptions = {}): Theme {
     live.setAttribute('role', 'status')
     live.setAttribute('aria-live', 'polite')
     root.append(style, live)
+    function syncLayer() {
+      const host = api.host
+      if (!host.isConnected || typeof host.showPopover !== 'function') return
+      if (host.matches(':popover-open')) host.hidePopover()
+      if (document.querySelector(':popover-open:not([data-show-tell-lift])')) {
+        host.popover = 'manual'
+        host.showPopover()
+      } else host.removeAttribute('popover')
+    }
+    document.addEventListener(
+      'toggle',
+      (event) => {
+        const el = event.target
+        if (
+          el instanceof HTMLElement &&
+          el !== api.host &&
+          el.matches('[popover]:not([data-show-tell-lift])')
+        )
+          syncLayer()
+      },
+      { capture: true, signal: api.signal }
+    )
     let opened = false
     return (view, signal) => {
-      if (typeof api.host.showPopover === 'function') {
-        if (api.host.matches(':popover-open')) api.host.hidePopover()
-        if (document.querySelector(':popover-open')) {
-          api.host.popover = 'manual'
-          api.host.showPopover()
-        } else api.host.removeAttribute('popover')
-      }
+      syncLayer()
       const el = surface(view, api, signal, messages, options.surfaces)
       if (
         view.kind === 'menu' &&
