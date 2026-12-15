@@ -408,6 +408,28 @@ test('CSS zoom keeps the lifted button aligned and closing preserves declaration
   expect(await source.boundingBox()).toEqual(before)
 })
 
+test('a flexible control leaves a placeholder at its measured size', async ({ page }) => {
+  await page.setContent(`
+    <style>
+      footer { display:flex; width:80vw }
+      footer button { flex:0.2 1 auto }
+    </style>
+    <footer><button>Cancel</button><button data-show-tell="save">Save</button></footer>
+  `)
+  await loadShowTell(page)
+  const button = page.getByRole('button', { name: 'Save', exact: true })
+  const before = (await button.boundingBox())!
+  await page.evaluate(`
+    ST.showTell({tutorials:[{id:'save',question:'Save?',steps:[{target:'save',advance:'click'}]}]}).start('save')
+  `)
+  const socket = page.locator('[data-show-tell-ui] .socket')
+  await expect(socket).toBeVisible()
+  expect(Math.abs((await socket.boundingBox())!.width - before.width)).toBeLessThan(1)
+  await button.click()
+  await expect(button).not.toHaveAttribute('data-show-tell-lift')
+  expect(await button.boundingBox()).toEqual(before)
+})
+
 test('a large inspection fits the viewport at peak lift and on resize', async ({ page }) => {
   await page.setViewportSize({ width: 1320, height: 800 })
   await page.setContent(
@@ -705,6 +727,21 @@ test('a dialog keeps the form usable from a slow hover to the downloaded file', 
   await expect(ui.locator('.tip')).toHaveCount(0)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(downloads).toEqual(['album.txt'])
+})
+
+test('help opened on an expanded picker stays readable and dismissible', async ({ page }) => {
+  await page.setContent(`
+    <input role="combobox" aria-expanded="true" data-show-tell="format" data-explain="Pick a format">
+  `)
+  await loadShowTell(page)
+  await page.evaluate(`
+    ST.showTell({tutorials:[{id:'format',question:'Format?',steps:[{target:'format'}]}]}).start('format')
+  `)
+  const ui = page.locator('[data-show-tell-ui]')
+  await expect(ui.locator('.tip')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(ui.locator('.launcher')).toBeVisible()
+  await expect(page.getByRole('combobox')).toHaveAttribute('aria-expanded', 'true')
 })
 
 test('a popup field waits for the user and Escape dismisses its picker first', async ({ page }) => {

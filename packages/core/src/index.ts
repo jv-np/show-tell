@@ -415,7 +415,13 @@ export function createShowTell(options: Options): ShowTell {
     'keydown',
     (event) => {
       if (view.kind !== 'closed' && event.key === 'Escape') {
-        if (view.kind === 'focus' && view.advance !== 'inspect' && popupOpen(view.control.element)) return
+        if (
+          view.kind === 'focus' &&
+          view.advance !== 'inspect' &&
+          !event.composedPath().includes(host) &&
+          popupOpen(view.control.element)
+        )
+          return
         event.preventDefault()
         event.stopImmediatePropagation()
         close()

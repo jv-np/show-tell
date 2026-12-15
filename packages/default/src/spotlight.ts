@@ -113,8 +113,11 @@ export function anchor(
     previous = undefined
   }
 
+  let expanded = popupOpen(element)
   function popup() {
     const open = popupOpen(element)
+    if (open === expanded) return
+    expanded = open
     for (const surface of [panel, pointer, veil, frame]) surface.hidden = open
     if (open) settle()
     else align()
@@ -135,7 +138,6 @@ export function anchor(
     { once: true }
   )
   window.addEventListener('resize', align, { signal })
-  popup()
   if (stage.isConnected) {
     options.scene?.(stage, signal, { element, origin: element, inspect: false })
     Promise.allSettled(face.getAnimations().map((animation) => animation.finished)).then(settle)

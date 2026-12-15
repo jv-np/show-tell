@@ -61,7 +61,7 @@ function promote(el: HTMLElement) {
     margin: css.margin,
     gridArea: css.gridArea,
     order: css.order,
-    flex: css.flex,
+    flex: 'none',
     alignSelf: css.alignSelf,
     verticalAlign: css.verticalAlign,
     position: css.position,
