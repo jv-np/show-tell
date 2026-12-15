@@ -5,23 +5,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build } from 'vite'
 
-test('installed packages support independent rendering, cancellation and live walkthroughs', async ({
+test('the release package supports independent rendering, cancellation and live walkthroughs', async ({
   page
 }) => {
   const dir = mkdtempSync(join(tmpdir(), 'show-tell-'))
   try {
-    const packages = ['core', 'default', 'show-tell', 'themes'].map((name) => {
-      const archive = execFileSync(
-        'npm',
-        ['pack', '--silent', '--pack-destination', dir, './packages/' + name],
-        { encoding: 'utf8' }
-      ).trim()
-      return './' + archive
-    })
+    const archive = execFileSync(process.execPath, ['scripts/pack.mjs', dir], { encoding: 'utf8' }).trim()
     writeFileSync(join(dir, 'package.json'), '{"private":true,"type":"module"}')
     execFileSync(
       'npm',
-      ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', ...packages],
+      ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', './' + archive],
       { cwd: dir }
     )
     const entry = join(dir, 'app.js')
@@ -29,8 +22,8 @@ test('installed packages support independent rendering, cancellation and live wa
       entry,
       `
       import {showTell,createTheme} from 'show-tell'
-      import {createShowTell} from '@show-tell/core'
-      import crane from '@show-tell/themes/crane'
+      import {createShowTell} from 'show-tell/core'
+      import crane from 'show-tell/themes/crane'
       const root=document.querySelector('main')
       const button=root.querySelector('button')
       const guide=api=>view=>{

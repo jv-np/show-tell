@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="184" viewBox="0 0 980 184" role="img" aria-labelledby="title">
+  <title id="title">Show-Tell</title>
+  <defs>
+    <pattern id="grid" width="19" height="19" patternUnits="userSpaceOnUse">
+      <circle fill="#c9bbf2" cx="9.5" cy="9.5" r="1.5"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="white"/><stop offset=".32" stop-color="black"/><stop offset=".68" stop-color="black"/><stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <linearGradient id="key" x2=".25" y2="1">
+      <stop stop-color="#9671ff"/><stop offset="1" stop-color="#5926db"/>
+    </linearGradient>
+    <mask id="edge"><rect width="980" height="184" fill="url(#fade)"/></mask>
+    <path id="star" d="M0-20Q1-1 19 0Q1 1 0 20Q-1 1-19 0Q-1-1 0-20Z"/>
+    <rect id="tile" width="89" height="83" rx="25" x="-44" y="-42"/>
+  </defs>
+  <rect width="980" height="184" fill="#f1edff" rx="25"/>
+  <rect width="980" height="184" fill="url(#grid)" mask="url(#edge)" rx="25"/>
+  <g transform="translate(470 92)">
+    <g transform="translate(-208 0) rotate(-12)">
+      <use href="#tile" y="24" x="-5" fill="#d1befb" stroke="#976bef" stroke-width="2.5" stroke-dasharray="6 5"/>
+      <use href="#tile" y="7" fill="#361787" stroke="#281459" stroke-width="4"/>
+      <use href="#tile" y="-4" fill="url(#key)" stroke="#281459" stroke-width="4"/>
+      <path d="M-34-21Q-33-36-16-36H7" stroke="#c9b3ff" fill="none" stroke-width="4" stroke-linecap="round"/>
+      <path d="M-13-16C-12-32 15-32 14-15C14-4 0-5 0 6" stroke="#fff" stroke-linecap="round" stroke-width="10" fill="none"/>
+      <circle cy="21" r="5.5" fill="white"/>
+    </g>
+    <g fill="none" stroke="#241749" stroke-width="13.8" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-82-21C-88-37-127-37-127-16C-127 4-81-6-81 16C-81 37-120 40-130 22"/>
+      <path d="M-61-34V30M-61 6C-60-23-23-23-23 3V30"/>
+      <ellipse cx="18.5" cy="9" rx="22" ry="22.8"/>
+      <path d="M56-13L69 30L84-11L99 30L112-13"/>
+      <path d="M132 7H151" stroke="#7040ef"/>
+      <path d="M164-30H214M189-30V30"/>
+      <path d="M251 24C238 39 210 32 210 9C210-21 252-22 251 7H212"/>
+      <path d="M269-34V30M292-34V30"/>
+    </g>
+    <g fill="#7143e6">
+      <use href="#star" x="-283" y="-32"/>
+      <use href="#star" transform="translate(357 -27) scale(.8)"/>
+      <use href="#star" transform="translate(-146 51) scale(.53)"/>
+    </g>
+    <g stroke="#241749" stroke-width="2" fill="#ffcf55">
+      <use href="#star" transform="translate(-303 13) scale(.75)"/>
+      <use href="#star" transform="translate(338 15) scale(1.05)"/>
+    </g>
+  </g>
+</svg>

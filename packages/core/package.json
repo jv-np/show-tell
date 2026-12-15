@@ -13,5 +13,6 @@
       "default": "./dist/index.js"
     }
   },
-  "dependencies": {}
+  "dependencies": {},
+  "license": "BSD-3-Clause"
 }

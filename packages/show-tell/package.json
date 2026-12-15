@@ -16,5 +16,6 @@
   "dependencies": {
     "@show-tell/core": "0.1.0",
     "@show-tell/default": "0.1.0"
-  }
+  },
+  "license": "BSD-3-Clause"
 }

@@ -1,127 +1,130 @@
-# Show-Tell
+<h1 align="center">
+  <img src="docs/wordmark.svg" alt="Show-Tell" width="860">
+</h1>
 
-Give an application contextual help and a changelog. A single HTML annotation can answer “What does this do?” and “How do I do this?” The same walkthrough can open from a release note.
+<p align="center">
+  <strong>Give people a way to ask your interface a question.</strong><br>
+  Show-Tell lifts the real control off the page, explains it, and lets them use it right there.
+</p>
 
-## Try the examples
+<p align="center">
+  <a href="https://github.com/jv-np/show-tell/releases/latest">Download</a> ·
+  <a href="docs/guide.md">Integration guide</a> ·
+  <a href="DESIGN.md">Design notes</a> ·
+  <a href="LICENSE">BSD-3-Clause</a>
+</p>
 
-Use Node 22.12 or newer in the Node 22 series and npm. From the repository root, run
+<p align="center">
+  <img src="docs/show-tell.gif" alt="Stillroom lifts Log watering out of the plant journal. A claw machine then picks up Undo watering." width="860">
+</p>
+
+One little **?** answers three different questions.
+
+| Question | What happens |
+| --- | --- |
+| “How do I do that?” | Pick a question about the current screen and follow the highlighted controls. |
+| “What does this do?” | Choose **What's this?** and point to it. The first click explains the button without activating it. |
+| “What changed?” | Open **What's new** and choose **Show me how** on a release note. |
+
+[Quick start](#quick-start) · [Changelog](#turn-a-release-note-into-a-walkthrough) · [Themes](#give-a-control-a-different-entrance) · [Examples](#run-the-examples) · [Contributing](#contributing)
+
+## Quick start
+
+Install the [v0.1.0 release](https://github.com/jv-np/show-tell/releases/tag/v0.1.0) in a browser project. The package includes TypeScript declarations and has zero runtime dependencies.
 
 ```sh
-npm ci
-npm run build
-npm run preview
+npm install https://github.com/jv-np/show-tell/releases/download/v0.1.0/show-tell-0.1.0.tgz
 ```
 
-| Site | Try it |
-| --- | --- |
-| [Folio · Angular](http://127.0.0.1:4173/angular/) | Choose **Albums**, then **? → What's new → Show me how**. Open the album, select a print, advance and set the cover. Reload to check the result. |
-| [Looproom · React](http://127.0.0.1:4173/react/) | Choose **? → How do I load a new beat?**. Open the pattern bank, pick Breakbeat and try playback. |
-| [Stillroom · SolidJS](http://127.0.0.1:4173/solid/) | Choose **? → How do I change the watering interval?**. Use the actual select, advance and save the schedule. |
-
-Try **What's this?** on a control before using its guided question. Inquiry should leave the application state unchanged. Press Escape to dismiss. Each site has a theme picker. The twelve alternatives load on demand.
-
-After building the packages, run an individual dev server with `npm run angular`, `npm run react` or `npm run solid`. Rebuild library changes with `npm run build:packages`. The original [standalone prototype](example.html) is preserved for comparison.
-
-## Give a control an explanation
-
-The examples use local npm workspaces. The package names below refer to those builds. No registry publication is required. Call the initializer in a browser after mounting your application.
+Give an existing button an explanation and a question.
 
 ```html
-<button data-show-tell="favorite"
-        data-explain="Save this print to your favorites. Press again to undo."
-        data-question="How do I save a favorite?">
-  Favorite
+<button
+  data-show-tell="favorite"
+  data-explain="Press the heart to keep this print in Favorites. Press it again to undo."
+  data-question="How do I save a favorite?"
+>
+  ♡ Favorite
 </button>
 ```
 
-```ts
+Mount Show-Tell once, after the page renders.
+
+```js
 import { showTell } from 'show-tell'
 
 const help = showTell()
 ```
 
-The host owns the button's action. `data-explain` alone enables inquiry. Add `data-question` to generate a single-step walkthrough. Use `data-show-tell` to give the control a stable name. Hidden or inert controls stay out of discovery. Disabled controls can be explained but won't generate actionable questions.
+Open **? → How do I save a favorite?** The button lifts into focus. Its original click handler still runs. Press **Escape** to leave, or try **What's this?** to inspect it without changing anything.
 
-Mount once per document. Set `root` to an application element to scope discovery. Use `help.destroy()` when unmounting. See [Angular](examples/angular/src/main.ts), [React](examples/react/src/main.tsx) and [SolidJS](examples/solid/src/main.tsx) for framework lifecycles.
+The help menu starts closed. As your app mounts and hides controls, the questions follow. Call `help.destroy()` when your app unmounts.
 
-## Connect a question to a release
+## Turn a release note into a walkthrough
 
-```ts
+Use the same ID in the button and the release. Replace the initializer above with this one.
+
+```js
 const help = showTell({
-  storageKey: 'prints.latest-release',
-  tutorials: [{
-    id: 'change-cover',
-    question: 'How do I change the album cover?',
-    steps: [
-      { target: 'album', advance: 'click', skip: () => !!document.querySelector('[data-show-tell="prints"]') },
-      { target: 'prints', text: 'Choose a print or keep your current selection.' },
-      { target: 'cover', advance: 'click', text: 'Use this print as your album cover.' }
-    ]
-  }],
+  storageKey: 'gallery.releases',
   releases: [{
-    id: 'covers',
-    title: 'Custom album covers',
-    body: 'Choose any print without changing the order.',
-    tutorial: 'change-cover'
+    id: 'favorites-v1',
+    title: 'Keep your favorite prints',
+    body: 'Save a print without moving it out of its album.',
+    tutorial: 'favorite'
   }]
 })
 ```
 
-- Supply releases newest first. Opening **What's new** marks the latest ID as read for this instance. A unique `storageKey` persists it in local storage when available.
-- A tutorial's optional `when()` controls availability. An explicit tutorial takes precedence over an automatic question of the same ID. Use unique names or a target resolver such as `() => document.querySelector<HTMLElement>('.selected button')` for repeated controls.
-- Steps default to **Next** or **Done**. Use `advance: 'click'` or `'change'` to follow the actual event. `skip()` avoids redundant work. The host decides how to preserve and navigate its own state.
-- A step can provide `prepare(signal)` for asynchronous preparation. Honor cancellation. The core observes DOM changes while waiting for the target. A missing target offers a retry after `timeout` milliseconds (default 5000). Call `help.refresh()` for context changes outside the DOM.
-- Use `help.menu()`, `help.start(id)` and `help.close()` for programmatic control. Call `help.setTheme(theme)` to replace the renderer.
+**What's new → Show me how** now leads to the heart. For a longer task, [define a sequence of steps](docs/guide.md#connect-a-question-to-a-release) that waits for clicks, selections or controls that appear later.
 
-### Fit an existing application
+## Give a control a different entrance
 
-Pass `discover(root)` to supply the current list of `Control` objects when the host uses wrapper components, dialogs or inactive panels. Return the real element, a label and an explanation. Include an ID and question to offer it in the menu. An optional `steps` array turns that question into a walkthrough. Set `presentation: 'anchor'` to highlight a control in place, for example when a form field opens an overlay of its own.
+A claw can pick it up. A frog can catch it. A tiny riverboat can carry it across the screen. Each theme controls how a walkthrough moves, reacts and settles back into place.
 
-Use `createTheme({ messages, searchLabel })` to localize the default UI. The exported `Messages` type covers navigation, accessible names, empty states and step numbering. A search label enables filtering on menus with more than six questions. A release with `tutorial: { kind: 'inquiry' }` introduces inquiry directly.
+```js
+import { createTheme } from 'show-tell'
+import crane from 'show-tell/themes/crane'
 
-## Author a theme
-
-The entry package composes [the headless core](packages/core/src/types.ts) with [the default theme](packages/default/src/index.ts). All built-ins use the same public interfaces as an external theme.
-
-```ts
-import { createTheme, showTell } from 'show-tell'
-import crane from '@show-tell/themes/crane'
-
-const help = showTell({
-  theme: createTheme({
-    ...crane,
-    css: crane.css + ':host { --accent: #ffd35a }',
-    surfaces: {
-      closed(view, api) {
-        const launcher = document.createElement('button')
-        launcher.className = 'launcher'
-        launcher.textContent = '?'
-        launcher.setAttribute('aria-label', view.unread ? 'Help and updates' : 'Help')
-        launcher.onclick = api.menu
-        return launcher
-      }
-    }
-  })
-})
+help.setTheme(createTheme(crane))
 ```
 
-**Compose.** Supply any subset of `surfaces` to change individual views. The default renderer uses an open shadow root. Style it with `css`, set `scale`, `duration` (milliseconds) or `margin` (pixels), or supply a `scene(stage, signal, context)`. The stage sits behind the real control. Its CSS properties include the displayed size (`--w`, `--h`), the offset to the original position (`--dx`, `--dy`) and the inverse scale (`--ratio`). The context supplies the element, its layout placeholder and the inquiry flag. See [Claw machine](packages/themes/src/crane.ts) and its [shared choreography](packages/themes/src/theme.ts).
+Load any of the twelve optional themes on demand. Start from a [built-in scene](packages/themes/src), [replace one part of the UI](docs/guide.md#author-a-theme), or build a renderer using just `show-tell/core`. The built-ins use the same API you get.
 
-**Replace.** Import `createShowTell` and the `Theme` type from `@show-tell/core` for full rendering control. A theme receives an API once and returns a function called for each view. Render into `api.host`. Use the view's abort signal for temporary effects, and `api.signal` for resources shared across views. `watchBounds(element, signal, callback)` follows a moving element. The core has no dependency on the default renderer.
+## Run the examples
 
-| View | Renderer responsibility |
-| --- | --- |
-| `closed` | Offer `api.menu()` and optionally signal unread news. |
-| `menu` | Display the available questions. Use `api.start(id)`, `api.inquire()` or `api.news()`. |
-| `inquiry` | Provide accessible selection targets for the listed controls. Call `api.inspect(element)`. |
-| `focus` | Present the explanation. Keep inspection read-only. Offer `api.next()` only for manual steps. Leave real interactions to the application. |
-| `news` | Render release content as text. Open the referenced tutorial with `api.start(id)`. |
-| `waiting`, `unavailable` | Allow cancellation and offer `api.retry()` after failure. |
+Clone this repo and use Node.js 22.12+ in the 22.x line with npm.
 
-Provide a way to call `api.close()`, restore focus, support keyboard and touch, and respect reduced motion. Themes are trusted application code. See the [design](DESIGN.md) for the interaction principles.
+```sh
+git clone https://github.com/jv-np/show-tell.git
+cd show-tell
+npm ci
+npm run build
+npm run preview
+```
 
-## Verification and limits
+| Example | Try this | Source |
+| --- | --- | --- |
+| [Folio](http://127.0.0.1:4173/angular/) · Angular | Open **Albums → ? → What's new**. Choose a new cover and reload the page. | [Album browser](examples/angular/src/main.ts) |
+| [Looproom](http://127.0.0.1:4173/react/) · React | Start the drum machine. Ask how to load a new beat while the loop plays. | [Sequencer](examples/react/src/main.tsx) |
+| [Stillroom](http://127.0.0.1:4173/solid/) · SolidJS | Change a watering interval using the real select and save the schedule. | [Plant journal](examples/solid/src/main.tsx) |
 
-Run `npx playwright install chromium --only-shell` once, then `npm test`. The suite builds the packages and sites, exercises them in Chromium, and packs and installs the packages into a temporary consumer outside the workspace. Set `CHROMIUM_PATH` to use an existing executable.
+Each example has a theme picker. For the earliest design experiment, download and open the [standalone prototype](example.html).
 
-The examples target modern browsers. In inquiry and during the return animation, the default theme draws an inert representation of text and basic SVG shapes. Complex content such as canvas, embedded media and custom elements may need its own theme. A guided lift uses the Popover API to keep the real control in its framework tree, with a temporary layout placeholder. Without native popovers, fixed positioning can be clipped by ancestors. Attribute discovery searches the supplied root's light DOM. The core does not navigate across full document reloads or discover controls inside nested shadow roots or iframes. Test custom overlays and heavily styled controls in the application that owns them.
+## Contributing
+
+[Open an issue](https://github.com/jv-np/show-tell/issues) with a small reproduction, the browser you tried and what you expected the control to do. For a new interaction, include a screen recording or a runnable example if you can.
+
+To work on one site, run `npm run angular`, `npm run react` or `npm run solid` after building the packages. Run `npm run build:packages` after library edits.
+
+```sh
+npx playwright install chromium --only-shell
+npm test
+npm run pack:release
+```
+
+The browser tests exercise the three apps and install the release in an isolated project. The last command writes the installable archive to `dist/`. Read the [design notes](DESIGN.md) and [browser limitations](docs/guide.md#verification-and-limits) before changing how controls move or receive focus.
+
+## License
+
+[BSD 3-Clause](LICENSE) © 2026 jv.n
