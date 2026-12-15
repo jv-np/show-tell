@@ -73,6 +73,12 @@ const help = showTell({
 - A step can provide `prepare(signal)` for asynchronous preparation. Honor cancellation. The core observes DOM changes while waiting for the target. A missing target offers a retry after `timeout` milliseconds (default 5000). Call `help.refresh()` for context changes outside the DOM.
 - Use `help.menu()`, `help.start(id)` and `help.close()` for programmatic control. Call `help.setTheme(theme)` to replace the renderer.
 
+### Fit an existing application
+
+Pass `discover(root)` to supply the current list of `Control` objects when the host uses wrapper components, dialogs or inactive panels. Return the real element, a label and an explanation. Include an ID and question to offer it in the menu. An optional `steps` array turns that question into a walkthrough. Set `presentation: 'anchor'` to highlight a control in place, for example when a form field opens an overlay of its own.
+
+Use `createTheme({ messages, searchLabel })` to localize the default UI. The exported `Messages` type covers navigation, accessible names, empty states and step numbering. A search label enables filtering on menus with more than six questions. A release with `tutorial: { kind: 'inquiry' }` introduces inquiry directly.
+
 ## Author a theme
 
 The entry package composes [the headless core](packages/core/src/types.ts) with [the default theme](packages/default/src/index.ts). All built-ins use the same public interfaces as an external theme.

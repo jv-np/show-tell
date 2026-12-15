@@ -19,7 +19,13 @@ function describe(element: HTMLElement, text?: string): Control {
     element.dataset.question ||
     element.dataset.showTell ||
     ''
-  return { element, label, explanation: text ?? element.dataset.explain ?? '' }
+  return {
+    element,
+    label,
+    id: element.dataset.showTell,
+    question: element.dataset.question,
+    explanation: text ?? element.dataset.explain ?? ''
+  }
 }
 
 function matches(a: View, b: View) {
@@ -76,42 +82,45 @@ export function createShowTell(options: Options): ShowTell {
     previous = null
   }
 
-  function find(target: Target) {
+  function controls() {
+    if (options.discover) return options.discover(root).filter((c) => visible(c.element))
+    return [...root.querySelectorAll<HTMLElement>('[data-explain]')]
+      .filter((el) => !host.contains(el) && visible(el) && el.dataset.explain?.trim())
+      .map((el) => describe(el))
+  }
+
+  function find(target: Target): Control | undefined {
     if (typeof target === 'function') {
       const el = target()
-      return el && visible(el) ? el : null
+      return el && visible(el)
+        ? (options.discover && controls().find((c) => c.element === el)) || describe(el)
+        : undefined
     }
-    return (
-      [...root.querySelectorAll<HTMLElement>('[data-show-tell]')].find(
-        (el) => el.dataset.showTell === target && visible(el)
-      ) ?? null
+    if (options.discover) return controls().find((c) => c.id === target)
+    const el = [...root.querySelectorAll<HTMLElement>('[data-show-tell]')].find(
+      (el) => el.dataset.showTell === target && visible(el)
     )
+    return el ? describe(el) : undefined
   }
 
-  function controls() {
-    return [...root.querySelectorAll<HTMLElement>('[data-explain]')].filter(
-      (el) => !host.contains(el) && visible(el) && el.dataset.explain?.trim()
-    )
-  }
-
-  function available(elements: HTMLElement[]) {
+  function available(elements: readonly Control[]) {
     const entries = new Map<string, Tutorial>()
     for (const item of tutorials) {
       if (!item.when || item.when()) entries.set(item.id, item)
     }
-    for (const el of elements) {
-      const question = el.dataset.question
-      const id = el.dataset.showTell || question
-      if (!id || !question || entries.has(id) || el.matches(':disabled,[aria-disabled=true]')) continue
-      const target = () => (visible(el) ? el : el.dataset.showTell ? find(el.dataset.showTell) : null)
-      entries.set(id, { id, question, steps: [{ target, advance: 'click' }] })
+    for (const control of elements) {
+      const { element, question, steps } = control
+      const id = control.id || question
+      if (!id || !question || entries.has(id) || element.matches(':disabled,[aria-disabled=true]')) continue
+      const target = control.id ?? (() => element)
+      entries.set(id, { id, question, steps: steps ?? [{ target, advance: 'click' }] })
     }
     return entries
   }
 
   function context(kind: 'menu' | 'inquiry'): View {
     const elements = controls()
-    if (kind === 'inquiry') return { kind, controls: elements.map((el) => describe(el)) }
+    if (kind === 'inquiry') return { kind, controls: elements }
     const questions = Array.from(available(elements).values(), ({ id, question }) => ({ id, question }))
     return { kind, questions, canInspect: elements.length > 0, unread: unread() }
   }
@@ -132,22 +141,23 @@ export function createShowTell(options: Options): ShowTell {
   }
 
   function inspect(element: HTMLElement) {
-    if (view.kind !== 'inquiry' || !view.controls.some((c) => c.element === element) || !visible(element))
-      return
-    present({ kind: 'focus', control: describe(element), advance: 'inspect', index: 0, total: 1 })
+    if (view.kind !== 'inquiry' || !visible(element)) return
+    const control = view.controls.find((c) => c.element === element)
+    if (control) present({ kind: 'focus', control, advance: 'inspect', index: 0, total: 1 })
   }
 
   let ready = false
   function resolveStep(step: Step) {
     if (!tour || !ready || view.kind !== 'waiting') return
-    const el = find(step.target)
-    if (!el) return
+    const control = find(step.target)
+    if (!control) return
+    const el = control.element
     const advance = step.advance ?? 'next'
     if (advance !== 'next' && el.matches(':disabled,[aria-disabled=true]')) return
     el.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
     present({
       kind: 'focus',
-      control: describe(el, step.text),
+      control: step.text ? { ...control, explanation: step.text } : control,
       advance,
       index: index - skipped,
       total: tour.steps.length - skipped
@@ -221,6 +231,7 @@ export function createShowTell(options: Options): ShowTell {
     renderer = new AbortController()
     host = document.createElement('div')
     host.setAttribute('data-show-tell-ui', '')
+    host.setAttribute('aria-live', 'off')
     document.body.append(host)
     const api: ThemeAPI = {
       host,
@@ -269,8 +280,8 @@ export function createShowTell(options: Options): ShowTell {
       event.stopImmediatePropagation()
       if (event.cancelable && !event.type.startsWith('touch')) event.preventDefault()
       if (view.kind === 'inquiry' && event.type === 'click') {
-        const match = path.find((node) => node instanceof HTMLElement && node.hasAttribute('data-explain'))
-        if (match instanceof HTMLElement) inspect(match)
+        const match = view.controls.find((c) => path.includes(c.element))
+        if (match) inspect(match.element)
       }
       return
     }

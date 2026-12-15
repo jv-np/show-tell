@@ -301,3 +301,31 @@ export function lift(
   )
   return veil
 }
+
+export function anchor(root: ShadowRoot, element: HTMLElement, panel: HTMLElement, signal: AbortSignal) {
+  const outline = document.createElement('div')
+  outline.className = 'socket anchor'
+  root.append(outline, panel)
+  function align() {
+    const rect = element.getBoundingClientRect()
+    place(outline, rect)
+    panel.style.maxHeight = px(innerHeight * 0.45)
+    const w = panel.offsetWidth,
+      gap = 16
+    const beside = rect.right + w + 2 * gap <= innerWidth || rect.left > w + 2 * gap
+    const below = rect.top < innerHeight - rect.bottom
+    if (!beside)
+      panel.style.maxHeight = px(Math.max(112, Math.max(rect.top, innerHeight - rect.bottom) - gap * 2))
+    const h = panel.offsetHeight
+    const x = beside
+      ? rect.right + w + gap * 2 <= innerWidth
+        ? rect.right + gap
+        : rect.left - w - gap
+      : rect.left + (rect.width - w) / 2
+    const y = beside ? rect.top + (rect.height - h) / 2 : below ? rect.bottom + gap : rect.top - h - gap
+    panel.style.left = px(clamp(x, 12, innerWidth - w - 12))
+    panel.style.top = px(clamp(y, 12, innerHeight - h - 12))
+  }
+  watchBounds(element, signal, align)
+  window.addEventListener('resize', align, { signal })
+}

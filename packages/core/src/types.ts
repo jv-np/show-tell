@@ -20,7 +20,7 @@ export interface Release {
   title: string
   body: string
   date?: string
-  tutorial?: string
+  tutorial?: string | { kind: 'inquiry' }
 }
 
 export interface Question {
@@ -32,6 +32,10 @@ export interface Control {
   element: HTMLElement
   label: string
   explanation: string
+  id?: string
+  question?: string
+  steps?: readonly Step[]
+  presentation?: 'lift' | 'anchor'
 }
 
 export type View =
@@ -66,6 +70,7 @@ export type Theme = (api: ThemeAPI) => (view: View, signal: AbortSignal) => void
 
 export interface Options {
   root?: HTMLElement
+  discover?: (root: HTMLElement) => readonly Control[]
   tutorials?: readonly Tutorial[]
   releases?: readonly Release[]
   storageKey?: string

@@ -7,6 +7,8 @@ export const styles = `
   font:15px/1.45 system-ui,sans-serif;text-align:left;color-scheme:light;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+.search{width:100%;margin:6px 0;padding:10px 12px;border-radius:11px;font:inherit;color:inherit;background:var(--sheet);border:1px solid #9699a977;outline-color:var(--accent)}
 .announce{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
 button{color:inherit;cursor:pointer;font:inherit;border:0;padding:10px 12px;border-radius:12px;background:transparent;text-align:inherit;pointer-events:auto;transition:background .18s,transform .18s}
 button:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
@@ -34,6 +36,7 @@ small{font-size:12px;opacity:.75}
 article p,.tip p{margin:4px 0}
 .veil{inset:0;background:radial-gradient(circle at var(--x) var(--y),#684ad570,transparent 44%),#101024ab;backdrop-filter:blur(4px);pointer-events:auto;animation:appear .28s}
 .socket{border:1px solid #d4caff;border-radius:11px;box-shadow:0 0 13px #9e7dff,inset 0 0 12px #9275ff}
+.socket.anchor{box-shadow:0 0 0 3px var(--accent),0 0 0 7px color-mix(in srgb,var(--accent) 22%,transparent);pointer-events:none;animation:open .23s ease-out}
 .stage{perspective:900px;isolation:isolate;pointer-events:none}
 .face{position:absolute;inset:-4px;border-radius:var(--radius,14px);background:var(--sheet);box-shadow:0 0 0 2px #ebe6ff,0 4px 0 2px #9578f6,0 7px 0 1px #5432c4,0 18px 32px #16094293,0 0 40px #926aff;animation:lift var(--duration) both}
 .stage.pressed .face{filter:brightness(.92)}
