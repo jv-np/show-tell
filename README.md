@@ -30,10 +30,10 @@ One little **?** answers three different questions.
 
 ## Quick start
 
-Install the [v0.2.0 release](https://github.com/jv-np/show-tell/releases/tag/v0.2.0) in a browser project. The package includes TypeScript declarations and has zero runtime dependencies.
+Install the [v0.2.1 release](https://github.com/jv-np/show-tell/releases/tag/v0.2.1) in a browser project. The package includes TypeScript declarations and has zero runtime dependencies.
 
 ```sh
-npm install https://github.com/jv-np/show-tell/releases/download/v0.2.0/show-tell-0.2.0.tgz
+npm install https://github.com/jv-np/show-tell/releases/download/v0.2.1/show-tell-0.2.1.tgz
 ```
 
 Give an existing button an explanation and a question.
@@ -58,7 +58,7 @@ const help = showTell()
 
 Open **? → How do I save a favorite?** The button lifts into focus. Its original click handler still runs. Press **Escape** to leave, or try **What's this?** to inspect it without changing anything.
 
-For a date picker, a gallery or a group of fields, add `data-show-tell-presentation="anchor"`. The page fades around the control and the guide moves beside it. The control stays in place.
+Try **What's this?** on a whole row or a group of fields. The preview lifts without activating anything. In a walkthrough, standalone actions stay lifted. Editors and groups lift briefly, then settle back where you can use them. Add `data-show-tell-presentation="anchor"` to keep a custom widget in place.
 
 The help menu starts closed. As your app mounts and hides controls, the questions follow. Call `help.destroy()` when your app unmounts.
 

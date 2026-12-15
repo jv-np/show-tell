@@ -28,8 +28,8 @@ export default theme({
     .art b { bottom:58%; left:35%; opacity:.48; scale:1.5; animation-direction:alternate-reverse; animation-duration:17s }
     .socket { border:2px dashed #23518a }
     .stage .face { box-shadow:0 5px #de8b31,0 12px 18px #145ba955 }
-    .mark { border:1px solid #183e78; box-shadow:0 4px #ffdc67 }
-    .mark.active { rotate:5deg; border-radius:24px }
+    .rim { border:1px solid #183e78; box-shadow:0 4px #ffdc67 }
+    .mark.active .rim { rotate:calc(5deg * var(--tilt)); border-radius:24px }
     @keyframes breeze { from { transform:translateX(-56px) } to { transform:translateX(54px) } }
   `
 })

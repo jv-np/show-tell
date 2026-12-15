@@ -19,12 +19,13 @@ function describe(element: HTMLElement, text?: string): Control {
     element.dataset.question ||
     element.dataset.showTell ||
     ''
+  const presentation = element.dataset.showTellPresentation
   return {
     element,
     label,
     id: element.dataset.showTell,
     question: element.dataset.question,
-    presentation: element.dataset.showTellPresentation === 'anchor' ? 'anchor' : 'lift',
+    presentation: presentation === 'anchor' || presentation === 'lift' ? presentation : undefined,
     explanation: text ?? element.dataset.explain ?? ''
   }
 }

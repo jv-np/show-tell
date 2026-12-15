@@ -29,14 +29,14 @@ export default theme({
       background:repeating-radial-gradient(transparent 0 30px,#60ffb379 31px 32px);
     }
     .art:after { background:conic-gradient(transparent 68%,#60ffb391,transparent 100%); animation:sweep 3s linear infinite }
-    .art i,.mark.active:after {
+    .art i,.mark.active .rim:after {
       content:''; position:absolute; inset:-9px; background:
         linear-gradient(var(--accent),var(--accent)) 0 0/15px 3px,
         linear-gradient(var(--accent),var(--accent)) 100% 100%/15px 3px;
       background-repeat:no-repeat;
     }
-    .mark { border-radius:0 }
-    .mark.active:before { content:''; position:absolute; inset:0; border-top:2px solid var(--accent); animation:scan 1s alternate infinite }
+    .rim { border-radius:0 }
+    .mark.active .rim:before { content:''; position:absolute; inset:0; border-top:2px solid var(--accent); animation:scan 1s alternate infinite }
     @keyframes scan { to { translate:0 100% } }
     @keyframes sweep { to { rotate:360deg } }
   `

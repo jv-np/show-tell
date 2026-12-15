@@ -192,3 +192,172 @@ test('a walkthrough follows the real fields, supports Back and returns to a filt
   await expect(ui.locator('.veil')).toHaveCount(0)
   expect(await page.evaluate('window.opened')).toEqual(1)
 })
+
+test('inquiry keeps a steady target across sizes, edges and adjacent controls', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await page.setContent(`
+    <main style="display:flex;gap:4px;margin:60px">
+      <button style="width:1240px;height:88px" data-explain="Browse your photos">Library</button>
+      <button style="width:80px;height:44px" data-explain="Send a copy">Share</button>
+    </main>
+  `)
+  await loadShowTell(page)
+  await page.evaluate(`
+    window.clicks=0
+    document.querySelector('main').onclick=()=>clicks++
+    ST.showTell()
+  `)
+  const ui = page.locator('[data-show-tell-ui]')
+  await ui.locator('.launcher').click()
+  await ui.locator('.inspect').click()
+  const target = page.locator('main button').first()
+  const mark = ui.getByRole('button', { name: 'Library' })
+  await expect(mark).toBeFocused()
+  expect(await mark.boundingBox()).toEqual(await target.boundingBox())
+  await mark.evaluate((button) => {
+    button.addEventListener('pointerleave', () => button.setAttribute('data-left', ''))
+  })
+  for (const [width, height] of [
+    [1240, 88],
+    [40, 640],
+    [16, 16],
+    [1240, 88]
+  ]) {
+    await target.evaluate(
+      (button, [w, h]) => {
+        button.style.cssText = `width:${w}px;height:${h}px;padding:0;overflow:hidden`
+      },
+      [width, height]
+    )
+    const rect = (await target.boundingBox())!
+    await expect.poll(() => mark.boundingBox()).toEqual(rect)
+    for (const [x, y] of [
+      [width - 1, height - 1],
+      [1, 1]
+    ]) {
+      await page.mouse.move(rect.x + x, rect.y + y)
+      const drift = await mark.evaluate(async (button) => {
+        const rim = button.querySelector('.rim')!
+        await Promise.all(
+          rim
+            .getAnimations()
+            .filter((a) => a instanceof CSSTransition)
+            .map((a) => a.finished)
+        )
+        const frame = rim.getBoundingClientRect()
+        const hit = button.getBoundingClientRect()
+        return Math.max(
+          Math.abs(frame.left - hit.left),
+          Math.abs(frame.right - hit.right),
+          Math.abs(frame.top - hit.top),
+          Math.abs(frame.bottom - hit.bottom)
+        )
+      })
+      expect(drift).toBeLessThan(7)
+      expect(await mark.boundingBox()).toEqual(rect)
+      await expect(mark).toHaveClass(/active/)
+    }
+  }
+  await expect(mark).not.toHaveAttribute('data-left', '')
+  const next = (await page.locator('main button').last().boundingBox())!
+  await page.mouse.click(next.x + 1, next.y + next.height / 2)
+  await expect(ui.locator('.tip')).toContainText('Send a copy')
+  expect(await page.evaluate('window.clicks')).toBe(0)
+})
+
+test('the same 3D lift fits a wide action, a group and a live editor', async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 810 })
+  await page.setContent(`
+    <main style="padding:24px">
+      <a href="#opened" data-show-tell="open" data-explain="Browse your library"
+          style="display:flex;align-items:center;width:min(1240px,100%);height:88px">Open album</a>
+      <section aria-label="Details" data-show-tell="details" data-explain="Edit your album" data-show-tell-presentation="anchor">
+        <input aria-label="Title" value="Dunes" data-show-tell="title">
+        <button role="combobox" aria-expanded="false">Print size</button>
+      </section>
+    </main>
+  `)
+  await loadShowTell(page)
+  await page.evaluate(`
+    window.help=ST.showTell({tutorials:[{
+      id:'edit', question:'Edit album',steps:[{target:'open',advance:'click'},{target:'details'},{target:'title'}]
+    }]})
+  `)
+  const ui = page.locator('[data-show-tell-ui]')
+  const face = ui.locator('.stage:not(.leaving) .face')
+  const group = page.locator('section[data-show-tell]')
+  const input = page.locator('main input')
+  const link = page.locator('main a')
+  const start = await link.boundingBox()
+  await ui.locator('.launcher').click()
+  await ui.locator('.inspect').click()
+  await ui.getByRole('button', { name: 'Details' }).click()
+  await expect(face).toContainText('Dunes')
+  await expect(ui.locator('.stage input')).toHaveCount(0)
+  await expect(input).not.toBeFocused()
+  await page.keyboard.press('Escape')
+  await page.evaluate('help.start("edit")')
+  await expect(link).toBeFocused()
+  await expect(link).toHaveAttribute('data-show-tell-lift', /./)
+  await face.evaluate(async (el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+  expect((await link.boundingBox())!.y).toBeGreaterThan(start!.y + start!.height)
+  await link.click()
+  await expect(page).toHaveURL(/#opened$/)
+  await expect(link).not.toHaveAttribute('popover')
+  await expect(group).not.toHaveAttribute('popover')
+  await expect(ui.locator('.anchor')).toBeVisible()
+  const combo = page.getByRole('combobox')
+  await combo.evaluate((el) => el.setAttribute('aria-expanded', 'true'))
+  await expect(ui.locator('.tip')).toBeHidden()
+  await expect(face).toHaveCount(0)
+  await combo.evaluate((el) => el.setAttribute('aria-expanded', 'false'))
+  await ui.locator('.primary').click()
+  await expect(ui.locator('.anchor')).toBeVisible()
+  await input.fill('Blue hour')
+  await expect(face).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(input).toHaveValue('Blue hour')
+  expect(await link.boundingBox()).toEqual(start)
+})
+
+test('a large inspection fits the viewport at peak lift and on resize', async ({ page }) => {
+  await page.setViewportSize({ width: 1320, height: 800 })
+  await page.setContent(
+    '<div style="width:min(1240px,95vw);height:180px" data-explain="A collection of prints">Prints</div>'
+  )
+  await loadShowTell(page)
+  await page.evaluate('ST.showTell()')
+  const ui = page.locator('[data-show-tell-ui]')
+  await ui.locator('.launcher').click()
+  await ui.locator('.inspect').click()
+  await ui.locator('.mark').click()
+  const face = ui.locator('.stage .face')
+  const peak = await face.evaluateHandle((el) => {
+    const motion = el.getAnimations()[0]
+    motion.pause()
+    motion.currentTime = Number(motion.effect!.getTiming().duration) * 0.48
+    return motion
+  })
+  for (const [width, height] of [
+    [1320, 800],
+    [390, 740],
+    [740, 330]
+  ]) {
+    await page.setViewportSize({ width, height })
+    await expect
+      .poll(async () =>
+        face.evaluate((el) => {
+          const box = el.getBoundingClientRect()
+          const visual = el.firstElementChild!.getBoundingClientRect()
+          return [box, visual].every(
+            (r) => r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight
+          )
+        })
+      )
+      .toBe(true)
+    await expect(face).toHaveCSS('transform', /^matrix3d/)
+  }
+  await peak.evaluate((animation) => animation.finish())
+  await page.keyboard.press('Escape')
+  await expect(face).toHaveCount(0)
+})

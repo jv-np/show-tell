@@ -1,5 +1,7 @@
 import { watchBounds } from '@show-tell/core'
-import { place } from './lift.js'
+import type { ThemeOptions } from './index.js'
+import { createStage, place } from './lift.js'
+import { visualOf } from './visual.js'
 
 const clamp = (n: number, max: number) => Math.max(12, Math.min(n, max - 12))
 
@@ -16,6 +18,7 @@ export function anchor(
   root: ShadowRoot,
   element: HTMLElement,
   panel: HTMLElement,
+  options: ThemeOptions,
   signal: AbortSignal,
   previous?: DOMRect
 ) {
@@ -26,6 +29,21 @@ export function anchor(
   const pointer = document.createElement('div')
   pointer.className = 'pointer'
   root.append(veil, frame, pointer, panel)
+  const { stage, face, reduce, position } = createStage(element, options)
+  function settle() {
+    stage.remove()
+    frame.classList.remove('lifting')
+  }
+  if (!reduce.matches) {
+    stage.classList.add('docking')
+    stage.inert = true
+    face.append(visualOf(element))
+    frame.classList.add('lifting')
+    frame.after(stage)
+    for (const event of ['pointerdown', 'keydown', 'input']) {
+      element.addEventListener(event, settle, { capture: true, signal, once: true })
+    }
+  }
   function align() {
     const rect = element.getBoundingClientRect()
     const w = innerWidth,
@@ -60,13 +78,14 @@ export function anchor(
     pointer.style.display = space < 94 ? 'none' : ''
     const x = clamp(beside ? (after ? rect.right + gap : rect.left - pw - gap) : cx - pw / 2, w - pw)
     const y = clamp(beside ? cy - ph / 2 : after ? rect.bottom + gap : rect.top - ph - gap, h - ph)
+    if (stage.isConnected) position(rect, rect, 1, new DOMRect(x, y, pw, ph))
     panel.style.left = x + 'px'
     panel.style.top = y + 'px'
     const offset = (mid: number, start: number, size: number) =>
       Math.min(start + size - 34, Math.max(mid, start + 34))
     pointer.style.left = (beside ? (after ? x : x + pw) : offset(cx, x, pw)) + 'px'
     pointer.style.top = (beside ? offset(cy, y, ph) : after ? y : y + ph) + 'px'
-    if (previous && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    if (previous && !reduce.matches) {
       const timing = { duration: 310, easing: 'cubic-bezier(.2,.75,.2,1)' }
       veil.animate([{ clipPath: aperture(previous) }, { clipPath: aperture(hole) }], timing)
       frame.animate(
@@ -90,7 +109,8 @@ export function anchor(
       element.matches('[role=combobox][aria-expanded=true], [aria-haspopup][aria-expanded=true]') ||
       !!element.querySelector('[role=combobox][aria-expanded=true], [aria-haspopup][aria-expanded=true]')
     for (const surface of [panel, pointer, veil, frame]) surface.hidden = open
-    if (!open) align()
+    if (open) settle()
+    else align()
   }
 
   watchBounds(element, signal, align)
@@ -109,5 +129,9 @@ export function anchor(
   )
   window.addEventListener('resize', align, { signal })
   popup()
+  if (stage.isConnected) {
+    options.scene?.(stage, signal, { element, origin: element, inspect: false })
+    Promise.allSettled(face.getAnimations().map((animation) => animation.finished)).then(settle)
+  }
   return veil
 }

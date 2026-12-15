@@ -57,7 +57,11 @@ const help = showTell({
 
 ### Guide a form
 
-Use `data-show-tell-presentation="anchor"` to keep a field, tab or group of controls in place. Use the default lift on the button that opens the form. Both presentations keep the actual controls interactive.
+Inquiry always lifts a read-only preview. Its hover effects follow the pointer on a separate surface, so the area you can select stays aligned with the original control as it moves or resizes.
+
+During a walkthrough, a standalone action stays lifted and accepts the original click. Editors, groups containing interactive controls, and controls in tables, menus or tab lists lift briefly and settle in place. You can start typing or clicking immediately. The animation yields to that input. Opening a combobox hides the guide until the popup closes.
+
+Set `data-show-tell-presentation="anchor"` to request the in-place behavior explicitly, or `"lift"` for a standalone control that can move. Width alone never changes the interaction.
 
 ```html
 <select data-show-tell="interval" data-show-tell-presentation="anchor"
@@ -112,7 +116,7 @@ const help = showTell({
 })
 ```
 
-**Compose.** Supply any subset of `surfaces` to change individual views. The default renderer uses an open shadow root. Style it with `css`, set `scale`, `duration` (milliseconds) or `margin` (pixels), or supply a `scene(stage, signal, context)`. The stage sits behind the real control. Its CSS properties include the displayed size (`--w`, `--h`), the offset to the original position (`--dx`, `--dy`) and the inverse scale (`--ratio`). The context supplies the element, its layout placeholder and the inquiry flag. See [Claw machine](../packages/themes/src/crane.ts) and its [shared choreography](../packages/themes/src/theme.ts).
+**Compose.** Supply any subset of `surfaces` to change individual views. The default renderer uses an open shadow root. Style it with `css`, set `scale`, `duration` (milliseconds) or `margin` (pixels), or supply a `scene(stage, signal, context)`. The stage sits behind the real control. Its CSS properties include the displayed size (`--w`, `--h`), the offset to the original position (`--dx`, `--dy`) and the inverse scale (`--ratio`). The context supplies the element, its origin and the inquiry flag. The origin is a layout placeholder for a lifted action and the element itself for a preview or in-place step. The in-place stage has the `docking` class and clears as soon as the entrance finishes or editing starts. For custom inquiry effects, style `.mark.active .rim`. Keep transforms on the rim so the button retains its hit area. The `--tilt` multiplier softens perspective on large surfaces and goes to zero with reduced motion. See [Claw machine](../packages/themes/src/crane.ts) and its [shared choreography](../packages/themes/src/theme.ts).
 
 **Replace.** Import `createShowTell` and the `Theme` type from `show-tell/core` for full rendering control. A theme receives an API once and returns a function called for each view. Render into `api.host`. Use the view's abort signal for temporary effects, and `api.signal` for resources shared across views. `watchBounds(element, signal, callback)` follows a moving element. The core has no dependency on the default renderer.
 
@@ -131,4 +135,4 @@ Provide a way to call `api.close()`, restore focus, support keyboard and touch, 
 
 Run `npx playwright install chromium --only-shell` once, then `npm test`. The suite builds the packages and sites, exercises them in Chromium, and installs the release archive in a temporary consumer outside the workspace. Set `CHROMIUM_PATH` to use an existing executable.
 
-The examples target modern browsers. In inquiry and during the return animation, the default theme draws an inert representation of text and basic SVG shapes. Complex content such as canvas, embedded media and custom elements may need its own theme. A guided lift uses the Popover API to keep the real control in its framework tree, with a temporary layout placeholder. Without native popovers, fixed positioning can be clipped by ancestors. Attribute discovery searches the supplied root's light DOM. The core does not navigate across full document reloads or discover controls inside nested shadow roots or iframes. Test custom overlays and heavily styled controls in the application that owns them.
+The examples target modern browsers. The default theme paints inert previews from text, form state, basic SVG shapes, loaded images and canvases. Passwords are masked. Closed shadow trees, embedded documents, pseudo-elements, CSS background images and external SVG references may need a custom preview. A guided lift uses the Popover API to keep the real control in its framework tree, with a temporary layout placeholder. Without native popovers, fixed positioning can be clipped by ancestors. Attribute discovery searches the supplied root's light DOM. The core does not navigate across full document reloads or discover controls inside nested shadow roots or iframes. Test custom overlays and heavily styled controls in the application that owns them.

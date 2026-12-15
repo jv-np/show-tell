@@ -46,8 +46,8 @@ export default theme({
     }
     .stage.leaving .frog b { animation:gulp .25s both }
     .stage.pressed .frog i { scale:1 .4 }
-    .mark { border-radius:24px }
-    .mark.active { scale:1.04 .95; box-shadow:0 4px #ff7687,0 7px #132e2a }
+    .rim { border-radius:24px }
+    .mark.active .rim { scale:calc(1 + .04 * var(--tilt)) calc(1 - .05 * var(--tilt)); box-shadow:0 4px #ff7687,0 7px #132e2a }
     @media (max-height:720px) {
       .frog { scale:.74; transform-origin:50% 0; top:calc(100% + 24px) }
     }

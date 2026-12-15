@@ -35,9 +35,9 @@ export function theme({ name, art, css, enter, leave, duration = 720, margin = 6
       .stage.leaving .face { animation:leave-prize 280ms both }
       .stage.leaving .art { animation:leave-art 280ms both }
       .stage.pressed .art { scale:.96 }
-      .mark { outline:2px solid var(--rim,var(--accent)) }
-      .mark.active { box-shadow:var(--shadow); outline-width:3px }
-      .mark.active:after { animation:none }
+      .rim { outline:2px solid var(--rim,var(--accent)) }
+      .mark.active .rim { box-shadow:var(--shadow); outline-width:3px }
+      .mark.active .rim:after { animation:none }
       @keyframes enter-art { from { opacity:0; scale:.72 } }
       @keyframes leave-art { to { opacity:0; scale:.65 } }
       @keyframes enter-prize {

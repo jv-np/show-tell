@@ -43,7 +43,7 @@ export default theme({
       width:8px; height:200vh; bottom:100%;
       background:repeating-linear-gradient(45deg,#452454 0 4px,#2b1535 4px 8px);
     }
-    .winch:after,.mark.active:after {
+    .winch:after,.mark.active .rim:after {
       top:0; width:23px; height:23px; border-radius:50%;
       background:radial-gradient(circle,#fff9b3 0 23%,#351453 25% 40%,#ff5494 42%);
       box-shadow:0 0 0 3px #351453;
@@ -58,22 +58,22 @@ export default theme({
     .winch i+i { scale:-1 1 }
     .stage.leaving .winch { animation:retract 280ms both }
     .stage.leaving .winch i { animation:release 280ms both }
-    .mark { outline:3px dotted #fc468e; box-shadow:0 0 0 4px #ffdd48 }
-    .mark:not(.active):after {
+    .rim { outline:3px dotted #fc468e; box-shadow:0 0 0 4px #ffdd48 }
+    .mark:not(.active) .rim:after {
       content:''; position:absolute; inset:-5px; padding:4px; border-radius:inherit;
       background:radial-gradient(white 0 2px,#ff9f1f 2px 4px,transparent 4px) 0 0/16px 16px;
       mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0); mask-composite:exclude;
       animation:chase .8s linear infinite;
     }
     @keyframes chase { to { background-position:16px 0 } }
-    .mark.active:before {
+    .mark.active .rim:before {
       content:''; position:absolute; inset:-18px -12px 0; border:5px solid #76f6f0;
       border-bottom:0; border-radius:22px 22px 0 0; filter:drop-shadow(0 -2px #351453);
       animation:aim .35s backwards;
     }
-    .mark.active:after { content:''; position:absolute; left:50%; translate:-50%; top:-27px; animation:aim .35s backwards }
+    .mark.active .rim:after { content:''; position:absolute; left:50%; translate:-50%; top:-27px; animation:aim .35s backwards }
     @keyframes marquee { to { background-position:42px 0 } }
-    @keyframes aim { from { transform:translateY(-18px) scaleX(1.2) } }
+    @keyframes aim { from { transform:translateY(-18px) scaleX(calc(1 + .2 * var(--tilt))) } }
     @keyframes haul { ${catchAndLift} }
     @keyframes lower { ${land} to { transform:translate(var(--dx),var(--dy)) scale(var(--ratio)) } }
     @keyframes descend { from { transform:translateY(-260px) } 24%,100% { transform:none } }

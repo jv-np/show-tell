@@ -100,8 +100,15 @@ function inquiry(api: ThemeAPI, controls: Control[], signal: AbortSignal, messag
   hint.append(node('span', '', messages.pick), button('close', '×', api.close, messages.cancel))
   controls.forEach(({ element, label }, i) => {
     const mark = button('mark', '', () => api.inspect(element), label)
+    const rim = node('span', 'rim')
+    rim.setAttribute('aria-hidden', 'true')
+    mark.append(rim)
     mark.style.setProperty('--delay', i * 0.12 + 's')
-    watchBounds(element, signal, (rect) => place(mark, rect))
+    watchBounds(element, signal, (rect) => {
+      place(mark, rect)
+      const extent = Math.max(rect.width, rect.height)
+      mark.style.setProperty('--tilt', String(Math.min(1, (120 / extent) ** 2)))
+    })
     const activate = () => {
       layer.querySelector('.active')?.classList.remove('active')
       mark.classList.add('active')
@@ -113,9 +120,8 @@ function inquiry(api: ThemeAPI, controls: Control[], signal: AbortSignal, messag
     }
     mark.onblur = mark.onpointerleave = () => mark.classList.remove('active')
     mark.onpointermove = (e) => {
-      const r = element.getBoundingClientRect()
-      const x = (e.clientX - r.left) / r.width,
-        y = (e.clientY - r.top) / r.height
+      const x = Math.min(1, Math.max(0, e.offsetX / (mark.offsetWidth || 1)))
+      const y = Math.min(1, Math.max(0, e.offsetY / (mark.offsetHeight || 1)))
       mark.style.setProperty('--mx', x * 100 + '%')
       mark.style.setProperty('--my', y * 100 + '%')
       mark.style.setProperty('--rx', (0.5 - y) * 22 + 'deg')
@@ -269,6 +275,17 @@ function surface(
   }
 }
 
+function inPlace({ presentation, element }: Control) {
+  if (presentation) return presentation === 'anchor'
+  return !!(
+    element.closest('table,[role=tablist],[role=menu],[role=listbox],[role=grid]') ||
+    element.matches(
+      'input,select,textarea,dialog,canvas,iframe,[popover],[contenteditable],[aria-haspopup],[aria-expanded],[role=combobox]'
+    ) ||
+    element.querySelector('button,a,input,select,textarea,canvas,iframe,[contenteditable],[role=combobox]')
+  )
+}
+
 export function createTheme(options: ThemeOptions = {}): Theme {
   return (api) => {
     const messages = { ...english, ...cues, ...options.messages }
@@ -365,11 +382,11 @@ export function createTheme(options: ThemeOptions = {}): Theme {
       opened = true
       const focused = view.kind === 'focus'
       const real = focused && view.advance !== 'inspect' ? view.control.element : null
+      const anchored = focused && view.advance !== 'inspect' && inPlace(view.control)
       if (focused) {
         el.classList.add('tip')
-        const anchored = view.control.presentation === 'anchor'
         const veil = anchored
-          ? anchor(root, view.control.element, el, signal, aperture)
+          ? anchor(root, view.control.element, el, options, signal, aperture)
           : lift(root, view.control.element, el, view.advance === 'inspect', options, signal)
         veil.onclick = api.close
         if (previous && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -411,10 +428,7 @@ export function createTheme(options: ThemeOptions = {}): Theme {
         : (el.querySelector<HTMLElement>('.inspect,.question,.primary,.mark') ?? el.querySelector('button'))
       const resume = typing ? el.querySelector<HTMLInputElement>('.search') : null
       const reading =
-        view.kind === 'focus' &&
-        view.advance === 'next' &&
-        view.control.presentation === 'anchor' &&
-        !(real instanceof HTMLSelectElement)
+        view.kind === 'focus' && view.advance === 'next' && anchored && !(real instanceof HTMLSelectElement)
       const focus = resume ?? ((reading && el.querySelector<HTMLElement>('.primary')) || first)
       focus?.focus({ preventScroll: true })
       if (resume) resume.setSelectionRange(resume.value.length, resume.value.length)

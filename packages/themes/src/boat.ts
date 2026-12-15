@@ -37,8 +37,8 @@ export default theme({
       position:absolute; left:50%; top:calc(100% - 145px); translate:-50%;
       width:300px; height:240px; animation:launch var(--duration) both,bob 3s var(--duration) ease-in-out infinite;
     }
-    .mark { box-shadow:0 4px white,0 8px #137994 }
-    .mark.active { rotate:-5deg; box-shadow:0 4px white,0 8px #137994,0 12px var(--accent) }
+    .rim { box-shadow:0 4px white,0 8px #137994 }
+    .mark.active .rim { rotate:calc(-5deg * var(--tilt)); box-shadow:0 4px white,0 8px #137994,0 12px var(--accent) }
     @keyframes current { to { background-position:65px 0 } }
     @keyframes bob { 50% { translate:-50% -5px } }
     @keyframes launch { from { transform:translateX(450px) } 75% { transform:translateX(-10px) } }

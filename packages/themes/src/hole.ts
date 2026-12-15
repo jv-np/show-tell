@@ -30,8 +30,8 @@ export default theme({
       mask:radial-gradient(transparent 42%,black 44% 48%,transparent 50%,black 51% 52%,transparent 54%,black 55% 59%,transparent 69%);
       transform:rotate(-15deg) scaleY(.22); animation:disk 3s linear infinite;
     }
-    .mark { box-shadow:0 0 13px #ff763c }
-    .mark.active { border-radius:50%; box-shadow:0 0 11px 5px #ff763c; scale:.93 }
+    .rim { box-shadow:0 0 13px #ff763c }
+    .mark.active .rim { border-radius:min(50%,36px); box-shadow:0 0 11px 5px #ff763c; scale:calc(1 - .07 * var(--tilt)) }
     @keyframes collapse { from { scale:.01 } 65% { scale:1.12 } }
     @keyframes disk {
       from { transform:rotate(-15deg) scaleY(.22) rotate(0deg) }

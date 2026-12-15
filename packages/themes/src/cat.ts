@@ -48,8 +48,8 @@ export default theme({
     }
     .stage.pressed .eyes { scale:1 .45 }
     .stage.pressed .heart { scale:1.4 }
-    .mark { box-shadow:0 3px var(--ink) }
-    .mark.active:after {
+    .rim { box-shadow:0 3px var(--ink) }
+    .mark.active .rim:after {
       content:'♥'; position:absolute; right:-6px; top:-17px; font-size:24px;
       color:var(--accent); text-shadow:0 2px var(--ink); animation:beat .9s infinite;
     }

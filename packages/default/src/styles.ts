@@ -84,13 +84,16 @@ small{font-size:12px}
 .socket:not(.anchor):after{content:'';position:absolute;inset:0;border-radius:inherit;border:2px solid #eee6ff;animation:ripple .73s ease-out both}
 .spotlight{backdrop-filter:blur(2px) saturate(.67);background:radial-gradient(ellipse 500px 360px at var(--x) var(--y),#6c48fc47,transparent),#16113391}
 .socket.anchor{
-  border:2px solid white;border-radius:14px;box-shadow:0 0 0 2px #bca9ff,0 0 0 4px var(--accent),0 5px 0 3px var(--depth),0 16px 32px #10083166,0 0 55px 3px #9067ffa8;
-  animation:catch .44s cubic-bezier(.19,1,.3,1)
+  border:2px solid white;border-radius:14px;box-shadow:0 0 0 2px #d6cbff,0 3px 0 2px #a28af7,0 6px 0 2px var(--depth),0 18px 36px #16094293,0 0 48px #926aff;
+  transition:box-shadow .2s
 }
+.socket.anchor.lifting{background:linear-gradient(#19122ad9,#35265aac);backdrop-filter:blur(6px);box-shadow:0 0 16px var(--accent),inset 0 4px 14px #130e3080}
+.anchor.lifting:before,.anchor.lifting:after{display:none}
+.stage.docking{--pitch:0deg;--yaw:0deg;--roll:0deg}
 .anchor:before,.anchor:after,.stage:not(.leaving) .spark{width:20px;height:23px;right:2px;top:-17px;animation:shine .65s .1s both}
 .anchor:after,.stage:not(.leaving) .spark+.spark{right:-12px;top:0;scale:.54;background:#fff;animation-delay:.2s}
 .pointer{width:17px;height:17px;translate:-50% -50%;rotate:45deg;border-radius:3px;pointer-events:none;background:var(--sheet);animation:appear .24s .2s backwards}
-.stage{perspective:900px;isolation:isolate;pointer-events:none}
+.stage{isolation:isolate;pointer-events:none;--roll:-3deg}
 .face{
   position:absolute;inset:-4px;border-radius:var(--radius,14px);background:var(--sheet);
   box-shadow:0 0 0 2px white,0 2px 0 2px #d6cbff,0 5px 0 2px #a28af7,0 8px 0 1px #6442cb,0 20px 35px #16094293,0 0 52px #926aff;
@@ -135,30 +138,38 @@ small{font-size:12px}
 .tip.compact h2{font-size:16px}
 .tip.compact p{font-size:14px;margin-top:4px}
 @keyframes pop{from{opacity:0;scale:.5}72%{scale:1.09}to{scale:1}}
-@keyframes catch{0%{opacity:0;scale:1.08 1.3}56%{opacity:1;scale:.985 .95}100%{scale:1}}
 @keyframes ripple{from{opacity:.9}to{opacity:0;inset:-24px}}
 @keyframes shine{0%{opacity:0;transform:scale(.2) rotate(-60deg)}62%{transform:scale(1.3) rotate(9deg)}100%{opacity:1;transform:scale(1)}}
 @keyframes gesture{0%,45%,100%{translate:0 0}25%{translate:-2px -3px;rotate:-7deg}}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes float-in{from{opacity:0;transform:perspective(600px) rotateX(-14deg) translateY(14px) scale(.96)}}
 .inquiry{inset:0;position:fixed;pointer-events:auto;cursor:help}
-.mark{border-radius:12px;outline:2px solid var(--accent);background:transparent;box-shadow:0 0 0 4px #977fff30;cursor:help;transition:box-shadow .2s,transform .25s;touch-action:pan-y}
-.mark:before{content:'';position:absolute;inset:-3px;box-shadow:0 0 0 2px var(--accent);border-radius:inherit;animation:ping 2s var(--delay) ease-out infinite}
-.mark.active{background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#ffffff72,transparent 55%),color-mix(in srgb,var(--accent) 17%,transparent);box-shadow:0 6px var(--accent),0 14px 26px #4323ba66;transform:perspective(350px) rotateX(var(--rx,8deg)) rotateY(var(--ry,-7deg)) translateY(-3px);z-index:1}
-.mark.active:before{animation:none;inset:-4px -3px -9px;box-shadow:none}
-.mark.active:after{content:'✦';position:absolute;right:-3px;top:-25px;font-size:21px;color:#ffde69;text-shadow:0 1px 4px #462a9f,-12px 1px var(--accent);animation:twinkle .68s ease-in-out infinite alternate}
-.hint{right:50%;bottom:var(--pad);translate:50%;width:max-content;max-width:calc(100vw - 24px);padding:6px 8px 6px 16px;display:flex;align-items:center;gap:12px;font-size:14px}
+button.mark{padding:0;border-radius:0;background:transparent;transform:none;transition:none;cursor:help;touch-action:pan-y}
+.mark.active{z-index:1}
+.rim{position:absolute;inset:0;pointer-events:none;border-radius:12px;outline:2px solid var(--accent);opacity:.58;box-shadow:0 0 0 3px #977fff24;transition:opacity .14s,box-shadow .2s,translate .25s}
+.mark:focus-visible .rim{opacity:1}
+.rim:before{content:'';position:absolute;inset:-1px;box-shadow:0 0 0 1px var(--accent);border-radius:inherit;animation:ping 2s var(--delay) ease-out infinite}
+.mark.active .rim{
+  opacity:1;
+  background:radial-gradient(circle 110px at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--accent) 10%,transparent),transparent),color-mix(in srgb,var(--accent) 5%,transparent);
+  box-shadow:0 calc(3px + 3px * var(--tilt)) var(--accent),0 9px 20px color-mix(in srgb,var(--accent) 24%,transparent);
+  transform:perspective(520px) rotateX(calc(var(--rx,8deg) * var(--tilt))) rotateY(calc(var(--ry,-7deg) * var(--tilt)));
+  translate:0 calc(-3px * var(--tilt));
+}
+.mark.active .rim:before{animation:none;inset:0;box-shadow:none}
+.mark.active .rim:after{content:'✦';position:absolute;right:clamp(-3px,100% - var(--mx,100%) - 10px,100% - 25px);top:-24px;font-size:21px;color:#ffde69;text-shadow:0 1px 4px #462a9f,-12px 1px var(--accent);animation:twinkle .68s ease-in-out infinite alternate}
+.hint{z-index:2;right:50%;bottom:var(--pad);translate:50%;width:max-content;max-width:calc(100vw - 24px);padding:6px 8px 6px 16px;display:flex;align-items:center;gap:12px;font-size:14px}
 .hint.top{top:12px;bottom:auto}
 @keyframes twinkle{to{transform:rotate(35deg) scale(1.2)}}
-@keyframes ping{0%{opacity:.85}58%,100%{opacity:0;inset:-10px}}
+@keyframes ping{0%{opacity:.85}58%,100%{opacity:0;inset:-5px}}
 @keyframes open{from{opacity:0;transform:translateY(8px)}}
 @keyframes appear{from{opacity:0}}
 @keyframes lift{
   from{transform:translate(var(--dx),var(--dy)) scale(var(--ratio))}
   10%{transform:translate(var(--dx),var(--dy)) scale(calc(var(--ratio)*.92)) rotateX(-10deg)}
-  48%{transform:perspective(500px) translateY(-14px) rotateX(39deg) rotateY(-33deg) rotateZ(-11deg) scale(1.18)}
-  74%{transform:translateY(4px) rotateY(12deg) rotateZ(3deg) scale(.95)}
-  to{transform:perspective(600px) rotateX(var(--pitch,10deg)) rotateY(var(--yaw,-11deg)) rotateZ(-3deg)}
+  48%{transform:var(--peak)}
+  74%{transform:translateY(4px) rotateY(calc(12deg * var(--yawFactor))) rotateZ(calc(3deg * var(--swing))) scale(.95)}
+  to{transform:perspective(var(--perspective)) rotateX(calc(var(--pitch,10deg) * var(--pitchFactor))) rotateY(calc(var(--yaw,-11deg) * var(--yawFactor))) rotateZ(calc(var(--roll) * var(--swing)))}
 }
 @keyframes land{from{transform:var(--depart)}to{transform:translate(var(--dx),var(--dy)) scale(var(--ratio));opacity:0}}
 `
@@ -166,6 +177,7 @@ small{font-size:12px}
 export const reduced = `
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
-  .mark.active{transform:none!important}
+  .rim:before{box-shadow:none}
+  .mark{--tilt:0!important;--mx:50%!important;--my:50%!important}
 }
 `

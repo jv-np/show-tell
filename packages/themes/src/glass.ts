@@ -40,8 +40,8 @@ export default theme({
     }
     .art svg g:nth-child(odd) { animation:shine 5s ease-in-out infinite alternate }
     .stage.pressed .art { rotate:11deg }
-    .mark { box-shadow:0 0 0 4px #152449 }
-    .mark.active { box-shadow:0 0 7px 2px #fff5be,0 0 22px 8px #ffae35 }
+    .rim { box-shadow:0 0 0 4px #152449 }
+    .mark.active .rim { box-shadow:0 0 7px 2px #fff5be,0 0 22px 8px #ffae35 }
     @keyframes blossom { from { transform:rotate(-90deg) scale(.04) } 70% { transform:rotate(4deg) scale(1.03) } }
     @keyframes shine { to { filter:brightness(1.35) } }
   `

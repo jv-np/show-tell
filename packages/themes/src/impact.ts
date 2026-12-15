@@ -24,8 +24,8 @@ export default theme({
       clip-path:polygon(0 48%,24% 39%,6% 10%,36% 27%,28% 0,51% 23%,63% 4%,64% 27%,94% 6%,76% 39%,100% 35%,79% 56%,96% 78%,65% 69%,73% 100%,51% 76%,36% 98%,33% 70%,1% 94%,22% 61%);
     }
     .art b { background:var(--accent); scale:.84; rotate:5deg }
-    .mark { box-shadow:3px 3px var(--accent),6px 6px var(--ink) }
-    .mark.active { rotate:-4deg; box-shadow:5px 5px var(--accent),9px 9px #ff414c }
+    .rim { box-shadow:3px 3px var(--accent),6px 6px var(--ink) }
+    .mark.active .rim { rotate:calc(-4deg * var(--tilt)); box-shadow:5px 5px var(--accent),9px 9px #ff414c }
     .stage.pressed .art { rotate:8deg; scale:1.08 }
     @keyframes burst {
       0%,14% { transform:scale(0) rotate(-28deg) }

@@ -3,8 +3,8 @@ import { theme } from './theme.js'
 export default theme({
   name: 'Mixtape',
   art: '<div class="tape"><i></i><i></i></div>',
-  enter: '55% { transform:translateY(-20px) perspective(350px) rotateX(85deg) }',
-  leave: '42% { transform:perspective(350px) rotateX(-78deg) }',
+  enter: '55% { transform:translateY(-20px) perspective(var(--perspective)) rotateX(85deg) }',
+  leave: '42% { transform:perspective(var(--perspective)) rotateX(-78deg) }',
   margin: 125,
   css: `
     :host {
@@ -35,8 +35,8 @@ export default theme({
     }
     .tape i+i { left:auto; right:calc(50% - 80px) }
     .stage.pressed i { animation-play-state:paused }
-    .mark { box-shadow:0 3px #f8b144,0 6px #35b3a7 }
-    .mark.active { transform:skew(-7deg); box-shadow:0 5px #f8b144,0 10px #35b3a7 }
+    .rim { box-shadow:0 3px #f8b144,0 6px #35b3a7 }
+    .mark.active .rim { transform:skew(calc(-7deg * var(--tilt))); box-shadow:0 5px #f8b144,0 10px #35b3a7 }
     @media (max-height:720px) {
       .tape { bottom:-82px; background-position:0 15px }
       .tape i { translate:0 15px }

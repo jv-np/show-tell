@@ -1,4 +1,5 @@
 import { watchBounds } from '@show-tell/core'
+import { visualOf } from './visual.js'
 import type { ThemeOptions } from './index.js'
 
 const px = (n: number) => n + 'px'
@@ -89,77 +90,91 @@ function promote(el: HTMLElement) {
   }
 }
 
-function visualOf(element: HTMLElement) {
-  function paint(source: Element): HTMLElement | SVGElement {
-    const svg =
-      source instanceof SVGElement && source.matches('svg,g,path,circle,ellipse,rect,line,polyline,polygon')
-    const copy = svg
-      ? (document.createElementNS('http://www.w3.org/2000/svg', source.localName) as SVGElement)
-      : document.createElement('span')
-    if (svg) {
-      for (const { name, value } of source.attributes) {
-        if (/^(viewBox|preserveAspectRatio|transform|d|points|r|rx|ry|cx|cy|[xy][12]?)$/.test(name))
-          copy.setAttribute(name, value)
-      }
+function fitPeak(rect: DOMRect, card: DOMRect, rotation: string, rise: number, zoom: number) {
+  const matrix = new DOMMatrix(rotation)
+  const dx = rect.width / 2 + 4,
+    dy = rect.height / 2 + 4
+  const corners = [-dx, dx].flatMap((x) => [-dy, dy].map((y) => matrix.transformPoint({ x, y })))
+  function axis(key: 'x' | 'y', start: number, end: number) {
+    const points = corners.map((p) => p[key] / p.w)
+    const min = Math.min(...points),
+      max = Math.max(...points)
+    const center = rect[key] + (key === 'x' ? rect.width : rect.height) / 2
+    const near = start + 10 - center,
+      far = end - 10 - center
+    return {
+      fit: Math.max(1, far - near) / (max - min),
+      offset: (shift: number, scale: number) => px(clamp(shift, near - min * scale, far - max * scale))
     }
-    const css = getComputedStyle(source)
-    for (const prop of [
-      'display',
-      'width',
-      'height',
-      'color',
-      'background-color',
-      'border',
-      'border-radius',
-      'padding',
-      'font',
-      'line-height',
-      'letter-spacing',
-      'text-transform',
-      'text-align',
-      'align-items',
-      'justify-content',
-      'gap',
-      'grid-template-columns',
-      'flex-direction',
-      'flex',
-      'fill',
-      'stroke',
-      'stroke-width',
-      'stroke-linecap',
-      'stroke-linejoin',
-      'opacity',
-      'overflow'
-    ]) {
-      copy.style.setProperty(prop, css.getPropertyValue(prop))
-    }
-    if (source instanceof HTMLImageElement && source.complete && source.naturalWidth && source.currentSrc) {
-      copy.style.display = 'inline-block'
-      copy.style.backgroundImage = `url(${JSON.stringify(source.currentSrc)})`
-      copy.style.backgroundSize = 'contain'
-      copy.style.backgroundRepeat = 'no-repeat'
-    }
-    if (source instanceof HTMLSelectElement) copy.textContent = source.selectedOptions[0]?.text ?? ''
-    else if (source instanceof HTMLDetailsElement && !source.open)
-      copy.textContent = source.querySelector('summary')?.textContent ?? ''
-    else
-      for (const child of source.childNodes) {
-        if (child.nodeType === Node.TEXT_NODE) copy.append(child.textContent ?? '')
-        else if (child instanceof Element && !child.matches('script,style,template'))
-          copy.append(paint(child))
-      }
-    return copy
   }
-  const visual = paint(element)
-  Object.assign(visual.style, {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    translate: '-50% -50%',
-    scale: 'var(--magnification)',
-    pointerEvents: 'none'
-  })
-  return visual
+  const x = axis(
+    'x',
+    card.right <= rect.left ? card.right : 0,
+    card.left >= rect.right ? card.left : innerWidth
+  )
+  const y = axis(
+    'y',
+    card.bottom <= rect.top ? card.bottom : 0,
+    card.top >= rect.bottom ? card.top : innerHeight
+  )
+  const scale = Math.min(zoom, x.fit, y.fit)
+  return `translate(${x.offset(0, scale)},${y.offset(-rise, scale)}) scale(${scale}) ${rotation}`
+}
+
+export function createStage(el: HTMLElement, options: ThemeOptions) {
+  const stage = document.createElement('div')
+  stage.className = 'stage'
+  stage.setAttribute('aria-hidden', 'true')
+  const face = document.createElement('div')
+  face.className = 'face'
+  stage.append(face)
+  if (!options.scene) {
+    const spark = document.createElement('i')
+    spark.className = 'spark'
+    stage.append(spark, spark.cloneNode())
+  }
+  const reduce = matchMedia('(prefers-reduced-motion:reduce)')
+  const duration = options.duration ?? 780
+  stage.style.setProperty('--duration', duration + 'ms')
+  if (getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)') {
+    let parent = el.parentElement
+    while (parent && getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)')
+      parent = parent.parentElement
+    face.style.backgroundColor = parent ? getComputedStyle(parent).backgroundColor : 'Canvas'
+  }
+  function position(origin: DOMRect, destination: DOMRect, scale: number, card: DOMRect) {
+    const { width, height } = destination
+    const extent = Math.max(width, height)
+    const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius)
+    const perspective = px(Math.max(620, extent * 3))
+    const pitchFactor = Math.min(1, 230 / height)
+    const yawFactor = Math.min(1, 230 / width)
+    const swing = Math.min(1, 180 / extent)
+    const rotation = `perspective(${perspective}) rotateX(${39 * pitchFactor}deg) rotateY(${-33 * yawFactor}deg) rotateZ(${-11 * swing}deg)`
+    place(stage, destination)
+    for (const [k, v] of Object.entries({
+      dx: px(origin.x + origin.width / 2 - destination.x - width / 2),
+      dy: px(origin.y + origin.height / 2 - destination.y - height / 2),
+      w: px(width),
+      h: px(height),
+      radius: px(radius * scale + 5),
+      ratio: String(1 / scale),
+      magnification: String(scale),
+      perspective,
+      pitchFactor: String(pitchFactor),
+      yawFactor: String(yawFactor),
+      swing: String(swing),
+      peak: fitPeak(
+        destination,
+        card,
+        rotation,
+        stage.classList.contains('docking') ? 48 : 14,
+        1 + 0.16 * swing
+      )
+    }))
+      stage.style.setProperty('--' + k, v)
+  }
+  return { stage, face, reduce, duration, position }
 }
 
 export function lift(
@@ -174,41 +189,21 @@ export function lift(
   veil.className = 'veil'
   const socket = document.createElement('div')
   socket.className = 'socket'
-  const stage = document.createElement('div')
-  stage.className = 'stage'
-  stage.setAttribute('aria-hidden', 'true')
-  const face = document.createElement('div')
-  face.className = 'face'
-  stage.append(face)
+  const { stage, face, reduce, duration, position } = createStage(el, options)
   const beam = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   beam.classList.add('beam')
   beam.innerHTML =
     '<defs><linearGradient id="light" x2="0" y2="1"><stop stop-color="#c1aaff" stop-opacity=".04"/><stop offset="1" stop-color="#bca3ff" stop-opacity=".55"/></linearGradient></defs><path fill="url(#light)"/>'
   const path = beam.querySelector('path')!
   root.append(veil, socket, stage, panel)
-  if (!options.scene) {
-    veil.append(beam)
-    const spark = document.createElement('i')
-    spark.className = 'spark'
-    stage.append(spark, spark.cloneNode())
-  }
-  const reduce = matchMedia('(prefers-reduced-motion:reduce)')
-  const duration = options.duration ?? 780
-  stage.style.setProperty('--duration', duration + 'ms')
-  if (getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)') {
-    let parent = el.parentElement
-    while (parent && getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)')
-      parent = parent.parentElement
-    face.style.backgroundColor = parent ? getComputedStyle(parent).backgroundColor : 'Canvas'
-  }
+  if (!options.scene) veil.append(beam)
   const promoted = inspect ? null : promote(el)
   const slot = promoted?.slot ?? el
   const rule = promoted?.rule
-  if (inspect) {
-    stage.inert = true
-    face.append(visualOf(el))
-  }
+  stage.inert = inspect
   let scale = 1
+  let paintedWidth = 0,
+    paintedHeight = 0
   function layout() {
     const rect = slot.getBoundingClientRect()
     if (!rect.width || !rect.height) return
@@ -218,15 +213,19 @@ export function lift(
     panel.style.maxHeight = px(Math.max(90, h * 0.46))
     const ph = panel.offsetHeight,
       pw = panel.offsetWidth
-    const ew = el.offsetWidth,
-      eh = el.offsetHeight
+    const ew = el.offsetWidth || rect.width,
+      eh = el.offsetHeight || rect.height
+    if (inspect && (paintedWidth !== ew || paintedHeight !== eh)) {
+      face.replaceChildren(visualOf(el))
+      paintedWidth = ew
+      paintedHeight = eh
+    }
     scale = Math.min(
       options.scale ?? 1.55,
-      (w - 52) / ew,
-      Math.max(40, h - ph - margin - 60) / eh,
-      Math.max(240, ew) / ew
+      Math.max(1, w - 64) / ew,
+      Math.max(40, h - ph - 2 * margin - 32) / eh,
+      1 + 86 / Math.max(ew, eh)
     )
-    stage.style.setProperty('--magnification', String(scale))
     const width = ew * scale,
       height = eh * scale
     const ox = rect.left + rect.width / 2,
@@ -257,22 +256,14 @@ export function lift(
         y = Math.max(oy - distance, edge)
       }
     }
-    panel.style.left = px(clamp(x - pw / 2, 12, w - pw - 12))
-    panel.style.top = px(clamp(panelY, 12, h - ph - 12))
+    const card = new DOMRect(clamp(x - pw / 2, 12, w - pw - 12), clamp(panelY, 12, h - ph - 12), pw, ph)
+    panel.style.left = px(card.x)
+    panel.style.top = px(card.y)
     place(socket, rect)
-    place(stage, new DOMRect(x - width / 2, y - height / 2, width, height))
+    socket.style.setProperty('--swing', String(Math.min(1, 180 / Math.max(rect.width, rect.height))))
+    position(rect, new DOMRect(x - width / 2, y - height / 2, width, height), scale, card)
     veil.style.setProperty('--x', px(x))
     veil.style.setProperty('--y', px(y))
-    for (const [k, v] of Object.entries({
-      dx: px(ox - x),
-      dy: px(oy - y),
-      w: px(width),
-      h: px(height),
-      ratio: String(1 / scale)
-    }))
-      stage.style.setProperty('--' + k, v)
-    const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius)
-    stage.style.setProperty('--radius', px(radius * scale + 5))
     path.setAttribute('d', `M${rect.left} ${oy}H${rect.right}L${x + width / 2} ${y}H${x - width / 2}Z`)
     rule?.setProperty('left', px(x - ew / 2), 'important')
     rule?.setProperty('top', px(y - eh / 2), 'important')
